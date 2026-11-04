@@ -246,7 +246,8 @@
           countText.textContent = `${data.users.length} staff account(s) registered`;
           tbody.innerHTML = data.users.map(u => {
             const isSelf = u._id === '{{ current_user._id if current_user else "" }}';
-            const rolePill = u.role === 'head'
+            const isInfoHead = (u.email || '').toLowerCase() === 'info@edufunfoundation.in';
+            const rolePill = (u.role === 'head' || isInfoHead)
               ? '<span class="role-pill role-head">👑 Head Admin</span>'
               : '<span class="role-pill role-employee">👷 Care Employee</span>';
             const statusPill = u.status === 'blocked'
@@ -263,6 +264,7 @@
             <td>${statusPill}</td>
             <td style="font-size:0.82rem;color:var(--text-500);">${authType}</td>
             <td style="text-align:center;white-space:nowrap;">
+              ${isInfoHead ? '<span style="font-size:0.82rem;font-weight:700;color:var(--amber-700);background:var(--amber-50);padding:4px 8px;border-radius:4px;border:1px solid var(--amber-200);">👑 Permanent Head</span>' : `
               <select onchange="updateRole('${u._id}', this.value)" style="font-size:0.8rem;padding:3px 6px;border-radius:4px;border:1px solid var(--border);" ${isSelf ? 'title="Cannot modify own role"' : ''}>
                 <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Role: Employee</option>
                 <option value="head" ${u.role === 'head' ? 'selected' : ''}>Role: Head</option>
@@ -273,6 +275,7 @@
                       ${isSelf ? 'disabled title="Cannot block yourself"' : ''}>
                 ${u.status === 'blocked' ? 'Activate' : 'Block'}
               </button>
+              `}
             </td>
           </tr>
         `;

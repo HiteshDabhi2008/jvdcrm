@@ -72,9 +72,16 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="email">Email <small style="color:var(--text-500);font-weight:400;">(Optional)</small></label>
+        <label class="form-label" for="email">Staff Email Address <span class="req">*</span></label>
         <input class="form-control" type="email" id="email" name="email"
-               placeholder="Enter your email address" autocomplete="email"/>
+               placeholder="username@edufunfoundation.in" autocomplete="email"
+               pattern="^[a-zA-Z0-9._%+-]+@edufunfoundation\.in$"
+               title="Only official @edufunfoundation.in email addresses are permitted"
+               required/>
+        <small style="color:var(--text-500);font-size:0.78rem;">Must end with <strong>@edufunfoundation.in</strong>. Head of Staff: <code>info@edufunfoundation.in</code>.</small>
+        <div id="emailDomainError" style="display:none;color:#dc2626;font-size:0.84rem;margin-top:4px;font-weight:600;">
+          ⛔ Only official @edufunfoundation.in email addresses are permitted.
+        </div>
       </div>
 
       <div class="form-group">
@@ -120,16 +127,16 @@
       </h4>
       <ul style="font-size:0.86rem;color:var(--text-700);line-height:1.7;padding-left:18px;margin:0;">
         <li style="margin-bottom:8px;">
-          <strong>Credentials-Based Registration:</strong> Create your account with a username and password. You can also optionally sign up with Google.
+          <strong>Domain Restriction:</strong> Registration is restricted exclusively to authorized staff with an official <strong>@edufunfoundation.in</strong> email address.
         </li>
         <li style="margin-bottom:8px;">
-          <strong>Editable Profile:</strong> After registration, you can update your name, email, phone, address, department, and designation from your profile page at any time.
+          <strong>Head of All Staff:</strong> The email <code>info@edufunfoundation.in</code> is designated as the <strong>Head Administrator</strong> with full management permissions.
         </li>
         <li style="margin-bottom:8px;">
-          <strong>Default Role:</strong> New staff members are initialized with the <strong>Care Employee</strong> role to register admissions, update cases, and search records.
+          <strong>Default Staff Role:</strong> Other staff members receive the <strong>Care Employee</strong> role to register admissions, perform triage, and lookup medical records.
         </li>
         <li>
-          <strong>Head Privileges:</strong> The first registered user automatically receives Head Administrator status. Additional privileges are granted by the administrator.
+          <strong>Profile Management:</strong> You can update your phone, department, designation, address, and profile photo anytime from your profile page.
         </li>
       </ul>
     </div>
@@ -161,11 +168,26 @@ if (googleBtn) {
   });
 }
 
-// Client-side password match validation
+// Client-side domain and password validation
 const form = document.getElementById('registerForm');
+const emailInput = document.getElementById('email');
+const emailError = document.getElementById('emailDomainError');
 const pw = document.getElementById('password');
 const cpw = document.getElementById('confirm_password');
 const mismatchMsg = document.getElementById('passwordMismatch');
+
+function validateDomain() {
+  const val = (emailInput.value || '').trim().toLowerCase();
+  if (val && !val.endsWith('@edufunfoundation.in')) {
+    emailError.style.display = 'block';
+    return false;
+  } else {
+    emailError.style.display = 'none';
+    return true;
+  }
+}
+
+emailInput.addEventListener('input', validateDomain);
 
 function checkMatch() {
   if (cpw.value && pw.value !== cpw.value) {
@@ -178,6 +200,12 @@ pw.addEventListener('input', checkMatch);
 cpw.addEventListener('input', checkMatch);
 
 form.addEventListener('submit', function(e) {
+  if (!validateDomain()) {
+    e.preventDefault();
+    emailError.style.display = 'block';
+    emailInput.focus();
+    return;
+  }
   if (pw.value !== cpw.value) {
     e.preventDefault();
     mismatchMsg.style.display = 'block';

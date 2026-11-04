@@ -120,7 +120,7 @@
     .profile-avatar-badge {
       position: absolute;
       bottom: 2px;
-      right: calc(50% - 56px);
+      right: 2px;
       width: 32px;
       height: 32px;
       border-radius: 50%;
@@ -613,8 +613,8 @@
 
     /* Responsive */
     @media (max-width: 600px) {
-      .profile-body { padding: 68px 20px 28px; }
-      .profile-banner { padding: 32px 20px 0; }
+      .profile-body { padding: 12px 18px 28px; }
+      .profile-banner { height: 120px; }
       .profile-info-grid { grid-template-columns: 130px 1fr; }
       .profile-stats-row { grid-template-columns: 1fr 1fr; }
       .pf-grid { grid-template-columns: 1fr; }
@@ -698,9 +698,9 @@
             <span id="avatarLetter">{{ (current_user.full_name or 'U')[0] | upper }}</span>
           {% endif %}
         </div>
-      </div>
-      <div class="profile-avatar-badge" title="{{ 'Head Administrator' if current_user.role == 'head' else 'Care Employee' }}">
-        {% if current_user.role == 'head' %}👑{% else %}✅{% endif %}
+        <div class="profile-avatar-badge" title="{{ 'Head Administrator' if current_user.role == 'head' else 'Care Employee' }}">
+          {% if current_user.role == 'head' %}👑{% else %}✅{% endif %}
+        </div>
       </div>
     </div>
 
@@ -823,11 +823,9 @@
                 📁 Choose File
                 <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)"/>
               </label>
-              {% if current_user.avatar %}
-              <button type="button" class="btn-pw-real" style="padding:10px 14px;color:#dc2626;border-color:#fecaca;" onclick="removeAvatar()">
+              <button type="button" id="btnRemoveAvatar" class="btn-pw-real" style="padding:10px 14px;color:#dc2626;border-color:#fecaca;display:{{ 'inline-flex' if current_user.avatar else 'none' }};" onclick="removeAvatar()">
                 🗑️ Remove Photo
               </button>
-              {% endif %}
             </div>
             <small style="color:#64748b;font-size:0.78rem;margin-top:5px;display:block;">Upload a photo from your computer (JPG/PNG) or paste a web image link.</small>
           </div>
@@ -836,8 +834,8 @@
             <input class="pf-input" type="text" id="edit_full_name" value="{{ current_user.full_name }}"/>
           </div>
           <div class="pf-group">
-            <label class="pf-label" for="edit_email">Email Address</label>
-            <input class="pf-input" type="email" id="edit_email" value="{{ current_user.email or '' }}" placeholder="your@email.com"/>
+            <label class="pf-label" for="edit_email">Email Address (@edufunfoundation.in)</label>
+            <input class="pf-input" type="email" id="edit_email" value="{{ current_user.email or '' }}" placeholder="username@edufunfoundation.in"/>
           </div>
           <div class="pf-group">
             <label class="pf-label" for="edit_phone">Phone Number</label>
@@ -1023,8 +1021,12 @@ function confirmLogoutNav(e) {
 function previewAvatarUrl(url) {
   const display = document.getElementById('profileAvatarDisplay');
   const cleanUrl = (url || '').trim();
+  const removeBtn = document.getElementById('btnRemoveAvatar');
+  if (removeBtn) {
+    removeBtn.style.display = cleanUrl ? 'inline-flex' : 'none';
+  }
   if (cleanUrl) {
-    display.innerHTML = `<img src="${cleanUrl}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.onerror=null; this.parentElement.innerHTML='<span style=\\'font-size:3rem;font-weight:800;color:#fff;\\'>{{ (current_user.full_name or 'U')[0] | upper }}</span>';"/>`;
+    display.innerHTML = `<img src="${cleanUrl}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.onerror=null; this.parentElement.innerHTML='<span style=\\'font-size:3rem;font-weight:800;color:#fff;\\'>{{ (current_user.full_name or 'U')[0] | upper }}</span>';"/>`;
   } else {
     display.innerHTML = `<span style="font-size:3rem;font-weight:800;color:#fff;">{{ (current_user.full_name or 'U')[0] | upper }}</span>`;
   }
@@ -1037,16 +1039,41 @@ function handleAvatarUpload(event) {
     showMsg('editMsg', 'error', '⛔ Please select an image file (PNG, JPG, JPEG, WEBP).');
     return;
   }
-  if (file.size > 2 * 1024 * 1024) {
-    showMsg('editMsg', 'error', '⛔ Image must be smaller than 2MB.');
+  if (file.size > 8 * 1024 * 1024) {
+    showMsg('editMsg', 'error', '⛔ Image must be smaller than 8MB.');
     return;
   }
   const reader = new FileReader();
   reader.onload = function(e) {
-    const dataUrl = e.target.result;
-    document.getElementById('edit_avatar').value = dataUrl;
-    previewAvatarUrl(dataUrl);
-    showMsg('editMsg', 'success', '📷 Photo selected! Click "Save Changes" to apply.');
+    const img = new Image();
+    img.onload = function() {
+      // Auto-scale into a crisp square avatar (max 400x400)
+      const maxDim = 400;
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const optimizedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      document.getElementById('edit_avatar').value = optimizedDataUrl;
+      previewAvatarUrl(optimizedDataUrl);
+      showMsg('editMsg', 'success', '📷 Photo loaded and optimized! Click "Save Changes" to save.');
+    };
+    img.onerror = function() {
+      showMsg('editMsg', 'error', '⛔ Unable to process the image.');
+    };
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
@@ -1074,6 +1101,10 @@ async function saveProfile() {
   };
   if (!data.full_name) {
     showMsg('editMsg', 'error', '⛔ Full name is required.');
+    return;
+  }
+  if (data.email && !data.email.toLowerCase().endsWith('@edufunfoundation.in')) {
+    showMsg('editMsg', 'error', '⛔ Email must end with @edufunfoundation.in.');
     return;
   }
   try {

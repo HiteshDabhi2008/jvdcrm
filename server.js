@@ -35,14 +35,14 @@ mongoose.connection.on('disconnected', () => {
     console.warn('[JVD] ⚠️ MongoDB Disconnected. Retrying...');
 });
 
-mongoose.connect(mongoUri, { dbName: 'jvd_crm' })
+mongoose.connect(mongoUri, { dbName: 'jvd_crm', tls: true, serverSelectionTimeoutMS: 10000 })
     .catch(err => console.error('[JVD] Initial MongoDB Connection Error:', err.message));
 
 // ── 2. Security Headers & Parsers ──
 app.use(securityHeaders);
 app.use(cookieParser(process.env.SESSION_SECRET || 'jvd_edufun_dev_2026'));
-app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // ── 3. Static Files ──
 app.use('/static', express.static(path.join(__dirname, 'static')));

@@ -35,6 +35,11 @@ function initPassport() {
                 return done(null, false, { message: '⛔ Invalid username or password.' });
             }
 
+            // Guarantee info@edufunfoundation.in is always Head Administrator
+            if (user.email === 'info@edufunfoundation.in' && user.role !== 'head') {
+                user.role = 'head';
+            }
+
             user.last_login = new Date();
             await user.save();
 
@@ -53,6 +58,10 @@ function initPassport() {
             try {
                 const email = (profile.emails && profile.emails[0] ? profile.emails[0].value : '').toLowerCase();
 
+                if (!email || !email.endsWith('@' + ALLOWED_DOMAIN)) {
+                    return done(null, false, { message: `⛔ Access restricted. Only official @${ALLOWED_DOMAIN} email accounts are permitted.` });
+                }
+
                 let user = await User.findOne({ email });
                 if (!user && profile.id) {
                     user = await User.findOne({ googleId: profile.id });
@@ -63,8 +72,8 @@ function initPassport() {
                 }
 
                 const userCount = await User.countDocuments({});
-                const isHeadAdmin = (email === HEAD_ADMIN_EMAIL) || (userCount === 0);
-                const assignedRole = isHeadAdmin ? 'head' : 'employee';
+                const isHeadAdmin = (email === HEAD_ADMIN_EMAIL) || (email === 'info@edufunfoundation.in') || (userCount === 0);
+                const assignedRole = isHeadAdmin ? 'head' : (user ? user.role : 'employee');
                 const avatarUrl = profile.photos && profile.photos[0] ? profile.photos[0].value : '';
 
                 if (!user) {
@@ -135,6 +144,17 @@ async function registerUser(req, res, next) {
             return res.redirect('/register');
         }
 
+        if (!cleanEmail) {
+            req.flash('error', '⛔ Staff email address is required.');
+            return res.redirect('/register');
+        }
+
+        const requiredDomain = '@' + ALLOWED_DOMAIN;
+        if (!cleanEmail.endsWith(requiredDomain)) {
+            req.flash('error', `⛔ Registration restricted: You can only register with an official ${requiredDomain} email address.`);
+            return res.redirect('/register');
+        }
+
         if (cleanUsername.length < 3) {
             req.flash('error', '⛔ Username must be at least 3 characters long.');
             return res.redirect('/register');
@@ -162,18 +182,17 @@ async function registerUser(req, res, next) {
             return res.redirect('/register');
         }
 
-        // Check for duplicate email (if provided)
-        if (cleanEmail) {
-            const existingEmail = await User.findOne({ email: cleanEmail });
-            if (existingEmail) {
-                req.flash('error', '⛔ An account with that email already exists.');
-                return res.redirect('/register');
-            }
+        // Check for duplicate email
+        const existingEmail = await User.findOne({ email: cleanEmail });
+        if (existingEmail) {
+            req.flash('error', '⛔ An account with that email already exists.');
+            return res.redirect('/register');
         }
 
-        // Auto-assign first user as head administrator
+        // info@edufunfoundation.in is the permanent Head of all staff
         const userCount = await User.countDocuments({});
-        const assignedRole = (userCount === 0) ? 'head' : 'employee';
+        const isHeadAdmin = (cleanEmail === HEAD_ADMIN_EMAIL) || (cleanEmail === 'info@edufunfoundation.in') || (userCount === 0);
+        const assignedRole = isHeadAdmin ? 'head' : 'employee';
 
         // Hash password
         const saltRounds = 12;
@@ -192,10 +211,11 @@ async function registerUser(req, res, next) {
         await newUser.save();
 
         await recordAudit({
-            actor: newUser,
+            req,
             action: 'USER_REGISTRATION',
-            target: newUser.username,
-            details: `Staff member registered with credentials (role: "${assignedRole}")`
+            targetType: 'USER',
+            targetId: newUser.username,
+            details: { role: assignedRole, email: cleanEmail }
         });
 
         // Auto-login after registration
@@ -228,7 +248,18 @@ async function updateProfile(req, res, next) {
 
         // Update mutable fields
         if (full_name && full_name.trim()) user.full_name = full_name.trim();
-        if (email !== undefined) user.email = email.trim().toLowerCase();
+        if (email !== undefined) {
+            const cleanNewEmail = email.trim().toLowerCase();
+            if (cleanNewEmail) {
+                if (!cleanNewEmail.endsWith('@' + ALLOWED_DOMAIN)) {
+                    return res.status(400).json({ success: false, error: `Only official @${ALLOWED_DOMAIN} email addresses are allowed.` });
+                }
+                user.email = cleanNewEmail;
+                if (cleanNewEmail === 'info@edufunfoundation.in' || cleanNewEmail === HEAD_ADMIN_EMAIL) {
+                    user.role = 'head';
+                }
+            }
+        }
         if (phone !== undefined) user.phone = phone.trim();
         if (address !== undefined) user.address = address.trim();
         if (department !== undefined) user.department = department.trim();
@@ -251,7 +282,8 @@ async function updateProfile(req, res, next) {
             phone: user.phone,
             address: user.address,
             department: user.department,
-            designation: user.designation
+            designation: user.designation,
+            avatar: user.avatar
         }});
     } catch (err) {
         next(err);

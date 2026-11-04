@@ -30,6 +30,14 @@ async function updateUserRoleApi(req, res) {
             return res.status(404).json({ success: false, error: 'User not found' });
         }
 
+        // info@edufunfoundation.in is the permanent Head Administrator for all staff
+        if (targetUser.email === 'info@edufunfoundation.in' && role !== 'head') {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Cannot demote info@edufunfoundation.in: This account is designated as the Head Administrator for all staff.' 
+            });
+        }
+
         // Safety: If current user is modifying themselves, ensure at least one other active head exists
         if (targetUser._id.toString() === req.user._id.toString() && role !== 'head') {
             const headCount = await User.countDocuments({ role: 'head', status: 'active' });
@@ -80,6 +88,14 @@ async function updateUserStatusApi(req, res) {
         const targetUser = await User.findById(userId);
         if (!targetUser) {
             return res.status(404).json({ success: false, error: 'User not found' });
+        }
+
+        // info@edufunfoundation.in cannot be blocked
+        if (targetUser.email === 'info@edufunfoundation.in' && status === 'blocked') {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Cannot block info@edufunfoundation.in: The Head Administrator account cannot be suspended.' 
+            });
         }
 
         // Safety: Prevent head from blocking themselves
