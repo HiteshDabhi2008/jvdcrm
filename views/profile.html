@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Profile – Jivdaya Vatsalya Dham CRM</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    /* ─── Profile Page Exclusive Styles ─── */
+    .profile-page-wrap {
+      min-height: calc(100vh - 72px - 56px);
+      background: linear-gradient(135deg, #0f2e22 0%, #163d2e 40%, #1b4332 100%);
+      padding: 48px 20px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative blobs */
+    .profile-page-wrap::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 420px; height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212,160,23,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .profile-page-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(82,183,136,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .profile-glass-card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 24px;
+      box-shadow:
+        0 32px 64px rgba(0,0,0,0.28),
+        0 8px 24px rgba(0,0,0,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+      overflow: hidden;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── Profile Banner Header ── */
+    .profile-banner {
+      background: linear-gradient(135deg, #163d2e 0%, #1b4332 50%, #2d6a4f 100%);
+      padding: 40px 40px 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .profile-banner::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 40px;
+      background: rgba(255,255,255,0.97);
+      border-radius: 50% 50% 0 0 / 40px 40px 0 0;
+    }
+    .profile-banner-decor {
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      border: 2px solid rgba(212,160,23,0.3);
+      opacity: 0.6;
+    }
+    .profile-banner-decor2 {
+      position: absolute;
+      top: 10px; right: 10px;
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      border: 2px solid rgba(212,160,23,0.2);
+      opacity: 0.4;
+    }
+
+    /* ── Avatar ── */
+    .profile-avatar-outer {
+      display: flex;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      margin-bottom: -56px;
+    }
+    .profile-avatar-ring {
+      width: 112px; height: 112px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #d4a017, #f59e0b, #d4a017);
+      padding: 4px;
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.35),
+        0 0 0 4px rgba(255,255,255,0.9);
+    }
+    .profile-avatar-inner {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1b4332, #2d6a4f);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #fff;
+      overflow: hidden;
+      letter-spacing: -1px;
+    }
+    .profile-avatar-inner img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .profile-avatar-badge {
+      position: absolute;
+      bottom: 2px; right: calc(50% - 68px);
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: var(--amber-500);
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+
+    /* ── Profile Body ── */
+    .profile-body {
+      padding: 68px 40px 36px;
+    }
+
+    .profile-name-row {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .profile-name-row h1 {
+      font-size: 1.72rem;
+      font-weight: 800;
+      color: #0a1f16;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+    .profile-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+    .badge-role-head {
+      background: linear-gradient(135deg, #d4a017, #f59e0b);
+      color: #0a1f16;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 99px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 2px 8px rgba(212,160,23,0.35);
+    }
+    .badge-role-employee {
+      background: linear-gradient(135deg, #40916c, #52b788);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 99px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 2px 8px rgba(64,145,108,0.35);
+    }
+    .badge-status-active {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+    .badge-status-inactive {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+
+    /* ── Action Button Row ── */
+    .profile-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 24px 0;
+    }
+
+    /* Realistic Login Button */
+    .btn-login-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #40916c 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 12px rgba(27,67,50,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-login-real::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+    .btn-login-real:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 20px rgba(27,67,50,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      background: linear-gradient(135deg, #163d2e 0%, #1b4332 50%, #2d6a4f 100%);
+    }
+    .btn-login-real:active { transform: translateY(0); }
+
+    /* Realistic Logout Button */
+    .btn-logout-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 12px rgba(220,38,38,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-logout-real::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+    .btn-logout-real:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 20px rgba(220,38,38,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ef4444 100%);
+    }
+    .btn-logout-real:active { transform: translateY(0); }
+
+    /* Realistic Edit Profile Button */
+    .btn-edit-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 12px rgba(37,99,235,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-edit-real::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+    .btn-edit-real:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37,99,235,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .btn-edit-real:active { transform: translateY(0); }
+
+    /* Realistic Password Button */
+    .btn-pw-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 2px 8px rgba(0,0,0,0.07),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+      position: relative;
+    }
+    .btn-pw-real:hover {
+      border-color: #2d6a4f;
+      color: #1b4332;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+    }
+    .btn-pw-real:active { transform: translateY(0); }
+
+    /* Realistic Admin Button */
+    .btn-admin-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: linear-gradient(135deg, #92400e 0%, #b45309 50%, #d97706 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 12px rgba(146,64,14,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-admin-real::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      border-radius: inherit;
+    }
+    .btn-admin-real:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(146,64,14,0.45);
+    }
+    .btn-admin-real:active { transform: translateY(0); }
+
+    /* Realistic Dashboard Button */
+    .btn-dash-real {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 26px;
+      background: linear-gradient(135deg, #d4a017 0%, #f59e0b 60%, #fbbf24 100%);
+      color: #0a1f16;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 12px rgba(212,160,23,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .btn-dash-real:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(212,160,23,0.45);
+    }
+    .btn-dash-real:active { transform: translateY(0); }
+
+    /* ── Info Grid ── */
+    .profile-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #e2e8f0, transparent);
+      margin: 28px 0;
+    }
+
+    .profile-section-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .profile-section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .profile-info-grid {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .profile-info-label {
+      background: #f8faf9;
+      color: #475569;
+      font-size: 0.83rem;
+      font-weight: 700;
+      padding: 13px 18px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .profile-info-label:last-of-type { border-bottom: none; }
+    .profile-info-val {
+      padding: 13px 18px;
+      font-size: 0.88rem;
+      color: #1e293b;
+      font-weight: 500;
+      border-bottom: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .profile-info-val:last-child { border-bottom: none; }
+    .profile-info-val code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      color: #334155;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .info-empty { color: #94a3b8; font-style: italic; }
+
+    /* ── Stats Row ── */
+    .profile-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 24px 0;
+    }
+    .profile-stat-box {
+      background: #f8faf9;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .profile-stat-box:hover {
+      border-color: #52b788;
+      background: #f0fdf4;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(64,145,108,0.12);
+    }
+    .profile-stat-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #1b4332;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .profile-stat-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Edit / Password Forms ── */
+    .profile-panel {
+      background: #f8faf9;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 20px;
+      display: none;
+    }
+    .profile-panel.open { display: block; animation: slideDown 0.22s ease; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .profile-panel h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0a1f16;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form controls inside panel */
+    .pf-group { margin-bottom: 14px; }
+    .pf-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .pf-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: #1e293b;
+      background: #fff;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      outline: none;
+    }
+    .pf-input:focus {
+      border-color: #2d6a4f;
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+    .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .msg-box {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .msg-success { background: rgba(22,163,74,0.1); color: #166534; border: 1px solid #bbf7d0; }
+    .msg-error   { background: rgba(220,38,38,0.1);  color: #dc2626;  border: 1px solid #fecaca; }
+
+    /* ── Logout Confirm Overlay ── */
+    .logout-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+    .logout-overlay.open { display: flex; }
+    .logout-dialog {
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px 36px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.3);
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .logout-dialog .icon { font-size: 3rem; margin-bottom: 12px; }
+    .logout-dialog h2 { font-size: 1.3rem; font-weight: 800; color: #0a1f16; margin-bottom: 8px; }
+    .logout-dialog p  { font-size: 0.9rem; color: #64748b; margin-bottom: 28px; line-height: 1.5; }
+    .logout-dialog-btns { display: flex; gap: 12px; justify-content: center; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .profile-body { padding: 68px 20px 28px; }
+      .profile-banner { padding: 32px 20px 0; }
+      .profile-info-grid { grid-template-columns: 130px 1fr; }
+      .profile-stats-row { grid-template-columns: 1fr 1fr; }
+      .pf-grid { grid-template-columns: 1fr; }
+      .profile-action-row { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════ NAVBAR ════ -->
+<nav class="navbar">
+  <a class="nav-brand" href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}">
+    <div class="nav-logo">
+      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
+    </div>
+    <span class="nav-name">
+      Jivdaya Vatsalya Dham
+      <small>Edufun Foundation Trust</small>
+    </span>
+  </a>
+
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"
+          onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+
+  <div class="nav-links" id="navLinks">
+    <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
+    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
+    {% if current_user %}
+      <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
+      <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="nav-link">View Records</a>
+      {% if current_user.role == 'head' %}
+        <a href="{{ url_for('admin') if url_for is defined else '/admin' }}" class="nav-link">Admin</a>
+      {% endif %}
+      <a href="{{ url_for('profile') if url_for is defined else 'profile.html' }}" class="user-badge active" style="text-decoration:none;">
+        👤 {{ current_user.full_name }}
+        <span class="role-pill {{ 'role-head' if current_user.role == 'head' else 'role-employee' }}">
+          {{ current_user.role }}
+        </span>
+      </a>
+      <a href="{{ url_for('logout') if url_for is defined else '/logout' }}"
+         class="btn btn-outline btn-sm"
+         onclick="return confirmLogoutNav(event)">🚪 Logout</a>
+    {% else %}
+      <div class="nav-auth">
+        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-outline btn-sm">🔑 Staff Login</a>
+        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="btn btn-primary btn-sm">📝 Register</a>
+      </div>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-wrap">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ 'error' if cat == 'error' else 'success' }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ════ PROFILE PAGE ════ -->
+<div class="profile-page-wrap">
+  <div class="profile-glass-card">
+
+    <!-- ── Banner with Avatar ── -->
+    <div class="profile-banner">
+      <div class="profile-banner-decor"></div>
+      <div class="profile-banner-decor2"></div>
+
+      <div class="profile-avatar-outer">
+        <div class="profile-avatar-ring">
+          <div class="profile-avatar-inner">
+            {% if current_user.avatar %}
+              <img src="{{ current_user.avatar }}" alt="{{ current_user.full_name }}"/>
+            {% else %}
+              {{ (current_user.full_name or 'U')[0] | upper }}
+            {% endif %}
+          </div>
+        </div>
+        <div class="profile-avatar-badge">
+          {% if current_user.role == 'head' %}👑{% else %}✅{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Profile Body ── -->
+    <div class="profile-body">
+
+      <!-- Name & Role Badges -->
+      <div class="profile-name-row">
+        <h1>{{ current_user.full_name }}</h1>
+        <div class="profile-badges">
+          {% if current_user.role == 'head' %}
+            <span class="badge-role-head">👑 Head Administrator</span>
+          {% else %}
+            <span class="badge-role-employee">👷 Care Employee</span>
+          {% endif %}
+          {% if (current_user.status or 'active') == 'active' %}
+            <span class="badge-status-active">● Active</span>
+          {% else %}
+            <span class="badge-status-inactive">● Inactive</span>
+          {% endif %}
+        </div>
+        <div style="font-size:0.84rem;color:#64748b;margin-top:8px;">
+          @{{ current_user.username }}
+          {% if current_user.googleId %}
+            &nbsp;·&nbsp; 🔗 Google Linked
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="profile-stats-row">
+        <div class="profile-stat-box">
+          <div class="profile-stat-val" id="statCasesHandled">—</div>
+          <div class="profile-stat-label">Cases Logged</div>
+        </div>
+        <div class="profile-stat-box">
+          <div class="profile-stat-val">
+            {% if current_user.role == 'head' %}Full{% else %}Care{% endif %}
+          </div>
+          <div class="profile-stat-label">Access Level</div>
+        </div>
+        <div class="profile-stat-box">
+          <div class="profile-stat-val" id="statLastLogin">—</div>
+          <div class="profile-stat-label">Last Sign In</div>
+        </div>
+      </div>
+
+      <!-- ── PRIMARY ACTION BUTTONS ── -->
+      <div class="profile-divider"></div>
+      <div class="profile-section-title">⚡ Quick Actions</div>
+
+      <div class="profile-action-row">
+        <!-- Edit Profile -->
+        <button class="btn-edit-real" onclick="togglePanel('editPanel', 'editBtn')" id="editBtn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Edit Profile
+        </button>
+
+        <!-- Change Password -->
+        <button class="btn-pw-real" onclick="togglePanel('pwPanel', 'pwBtn')" id="pwBtn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0110 0v4"/>
+          </svg>
+          Change Password
+        </button>
+
+        <!-- Dashboard -->
+        <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="btn-dash-real">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+          Dashboard
+        </a>
+
+        <!-- Case Entry -->
+        <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="btn-login-real">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/><line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          New Case
+        </a>
+
+        {% if current_user.role == 'head' %}
+        <!-- Admin Portal -->
+        <a href="{{ url_for('admin') if url_for is defined else '/admin' }}" class="btn-admin-real">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          Admin Portal
+        </a>
+        {% endif %}
+
+        <!-- Logout Button -->
+        <button class="btn-logout-real" onclick="openLogoutDialog()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+            <polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+
+      <!-- ── Edit Profile Panel ── -->
+      <div class="profile-panel" id="editPanel">
+        <h3>✏️ Edit Profile Information</h3>
+        <div class="msg-box" id="editMsg"></div>
+        <div class="pf-grid">
+          <div class="pf-group">
+            <label class="pf-label" for="edit_full_name">Full Name</label>
+            <input class="pf-input" type="text" id="edit_full_name" value="{{ current_user.full_name }}"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="edit_email">Email Address</label>
+            <input class="pf-input" type="email" id="edit_email" value="{{ current_user.email or '' }}" placeholder="your@email.com"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="edit_phone">Phone Number</label>
+            <input class="pf-input" type="tel" id="edit_phone" value="{{ current_user.phone or '' }}" placeholder="+91 XXXXX XXXXX"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="edit_department">Department</label>
+            <input class="pf-input" type="text" id="edit_department" value="{{ current_user.department or '' }}" placeholder="e.g. Veterinary, Rescue, Admin"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="edit_designation">Designation</label>
+            <input class="pf-input" type="text" id="edit_designation" value="{{ current_user.designation or '' }}" placeholder="e.g. Senior Vet, Rescue Officer"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="edit_address">Address</label>
+            <input class="pf-input" type="text" id="edit_address" value="{{ current_user.address or '' }}" placeholder="Your address"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn-login-real" onclick="saveProfile()">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+              <polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/>
+            </svg>
+            Save Changes
+          </button>
+          <button class="btn-pw-real" onclick="closePanel('editPanel', 'editBtn')">Cancel</button>
+        </div>
+      </div>
+
+      <!-- ── Change Password Panel ── -->
+      <div class="profile-panel" id="pwPanel">
+        <h3>🔐 Change Password</h3>
+        <div class="msg-box" id="pwMsg"></div>
+        {% if current_user.password %}
+        <div class="pf-group">
+          <label class="pf-label" for="current_password">Current Password</label>
+          <input class="pf-input" type="password" id="current_password" placeholder="Enter your current password"/>
+        </div>
+        {% endif %}
+        <div class="pf-grid">
+          <div class="pf-group">
+            <label class="pf-label" for="new_password">New Password</label>
+            <input class="pf-input" type="password" id="new_password" placeholder="Min. 6 characters" minlength="6"/>
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="confirm_new_password">Confirm New Password</label>
+            <input class="pf-input" type="password" id="confirm_new_password" placeholder="Re-enter new password"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn-logout-real" onclick="changePassword()" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6,#a78bfa);">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+            </svg>
+            Update Password
+          </button>
+          <button class="btn-pw-real" onclick="closePanel('pwPanel', 'pwBtn')">Cancel</button>
+        </div>
+      </div>
+
+      <!-- ── Account Info ── -->
+      <div class="profile-divider"></div>
+      <div class="profile-section-title">🪪 Account Details</div>
+
+      <div class="profile-info-grid">
+        <div class="profile-info-label">👤 Username</div>
+        <div class="profile-info-val"><code>{{ current_user.username }}</code></div>
+
+        <div class="profile-info-label">📛 Full Name</div>
+        <div class="profile-info-val">{{ current_user.full_name }}</div>
+
+        <div class="profile-info-label">📧 Email</div>
+        <div class="profile-info-val">
+          {% if current_user.email %}{{ current_user.email }}{% else %}<span class="info-empty">Not provided</span>{% endif %}
+        </div>
+
+        <div class="profile-info-label">📞 Phone</div>
+        <div class="profile-info-val">
+          {% if current_user.phone %}{{ current_user.phone }}{% else %}<span class="info-empty">Not provided</span>{% endif %}
+        </div>
+
+        <div class="profile-info-label">🏢 Department</div>
+        <div class="profile-info-val">
+          {% if current_user.department %}{{ current_user.department }}{% else %}<span class="info-empty">Not provided</span>{% endif %}
+        </div>
+
+        <div class="profile-info-label">🎯 Designation</div>
+        <div class="profile-info-val">
+          {% if current_user.designation %}{{ current_user.designation }}{% else %}<span class="info-empty">Not provided</span>{% endif %}
+        </div>
+
+        <div class="profile-info-label">📍 Address</div>
+        <div class="profile-info-val">
+          {% if current_user.address %}{{ current_user.address }}{% else %}<span class="info-empty">Not provided</span>{% endif %}
+        </div>
+
+        <div class="profile-info-label">🛡️ Account Role</div>
+        <div class="profile-info-val">
+          {% if current_user.role == 'head' %}
+            Full Administrator — Case Management, Exports, Audit Logs, Staff Approvals
+          {% else %}
+            Care Employee — Case Intake, Rescue Triage, Medical Records Lookup
+          {% endif %}
+        </div>
+
+        <div class="profile-info-label">🔑 Auth Method</div>
+        <div class="profile-info-val">
+          {% if current_user.googleId %}
+            🔗 Google Account Linked
+          {% else %}
+            🔐 Credentials-Based Account
+          {% endif %}
+        </div>
+      </div>
+
+    </div><!-- /profile-body -->
+  </div><!-- /profile-glass-card -->
+</div><!-- /profile-page-wrap -->
+
+<!-- ════ LOGOUT CONFIRM DIALOG ════ -->
+<div class="logout-overlay" id="logoutOverlay" onclick="closeLogoutOnBg(event)">
+  <div class="logout-dialog">
+    <div class="icon">🚪</div>
+    <h2>Sign Out?</h2>
+    <p>You will be signed out of your JVD CRM session.<br/>
+       Any unsaved changes will be lost.</p>
+    <div class="logout-dialog-btns">
+      <button class="btn-pw-real" style="padding:12px 28px;" onclick="closeLogoutDialog()">
+        Stay Signed In
+      </button>
+      <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn-logout-real" style="padding:12px 28px;">
+        Yes, Sign Out
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ════ STATUS BAR ════ -->
+<footer class="status-bar">
+  <div class="sb-item">📧 info@edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">📞 97272-97187</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🌐 edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🕐 24/7 Emergency Helpline</div>
+</footer>
+
+<script>
+/* ── Panel Toggle ── */
+function togglePanel(panelId, btnId) {
+  const panel = document.getElementById(panelId);
+  const isOpen = panel.classList.contains('open');
+  // Close all panels first
+  document.querySelectorAll('.profile-panel').forEach(p => p.classList.remove('open'));
+  if (!isOpen) {
+    panel.classList.add('open');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+function closePanel(panelId) {
+  document.getElementById(panelId).classList.remove('open');
+}
+
+/* ── Logout Dialog ── */
+function openLogoutDialog() {
+  document.getElementById('logoutOverlay').classList.add('open');
+}
+function closeLogoutDialog() {
+  document.getElementById('logoutOverlay').classList.remove('open');
+}
+function closeLogoutOnBg(e) {
+  if (e.target === document.getElementById('logoutOverlay')) closeLogoutDialog();
+}
+function confirmLogoutNav(e) {
+  e.preventDefault();
+  openLogoutDialog();
+  return false;
+}
+
+/* ── Save Profile ── */
+async function saveProfile() {
+  const msgEl = document.getElementById('editMsg');
+  const data = {
+    full_name:   document.getElementById('edit_full_name').value.trim(),
+    email:       document.getElementById('edit_email').value.trim(),
+    phone:       document.getElementById('edit_phone').value.trim(),
+    address:     document.getElementById('edit_address').value.trim(),
+    department:  document.getElementById('edit_department').value.trim(),
+    designation: document.getElementById('edit_designation').value.trim()
+  };
+  if (!data.full_name) {
+    showMsg('editMsg', 'error', '⛔ Full name is required.');
+    return;
+  }
+  try {
+    const res    = await fetch('/api/profile', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+    const result = await res.json();
+    if (result.success) {
+      showMsg('editMsg', 'success', '✅ ' + result.message);
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showMsg('editMsg', 'error', '⛔ ' + (result.error || 'Update failed.'));
+    }
+  } catch {
+    showMsg('editMsg', 'error', '⛔ Network error. Please try again.');
+  }
+}
+
+/* ── Change Password ── */
+async function changePassword() {
+  const msgEl = document.getElementById('pwMsg');
+  const currentPwEl = document.getElementById('current_password');
+  const newPw  = document.getElementById('new_password').value;
+  const confPw = document.getElementById('confirm_new_password').value;
+  if (newPw.length < 6) { showMsg('pwMsg', 'error', '⛔ Password must be at least 6 characters.'); return; }
+  if (newPw !== confPw) { showMsg('pwMsg', 'error', '⛔ New passwords do not match.');              return; }
+  const data = { current_password: currentPwEl ? currentPwEl.value : '', new_password: newPw, confirm_new_password: confPw };
+  try {
+    const res    = await fetch('/api/profile/password', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+    const result = await res.json();
+    if (result.success) {
+      showMsg('pwMsg', 'success', '✅ ' + result.message);
+      if (currentPwEl) currentPwEl.value = '';
+      document.getElementById('new_password').value = '';
+      document.getElementById('confirm_new_password').value = '';
+    } else {
+      showMsg('pwMsg', 'error', '⛔ ' + (result.error || 'Password change failed.'));
+    }
+  } catch {
+    showMsg('pwMsg', 'error', '⛔ Network error. Please try again.');
+  }
+}
+
+/* ── Helper ── */
+function showMsg(id, type, text) {
+  const el = document.getElementById(id);
+  el.className = 'msg-box ' + (type === 'success' ? 'msg-success' : 'msg-error');
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+/* ── Fetch quick stats ── */
+document.addEventListener('DOMContentLoaded', () => {
+  // Last login display
+  const llEl = document.getElementById('statLastLogin');
+  const lastLogin = "{{ current_user.last_login if current_user.last_login else '' }}";
+  if (lastLogin) {
+    const d = new Date(lastLogin);
+    llEl.textContent = isNaN(d) ? 'Active' : d.toLocaleDateString('en-IN', { day:'2-digit', month:'short' });
+  } else {
+    llEl.textContent = 'Now';
+  }
+
+  // Fetch dashboard stats to count user's cases
+  fetch('/api/dashboard/stats')
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.success && data.stats) {
+        const el = document.getElementById('statCasesHandled');
+        if (el) el.textContent = data.stats.total ?? '—';
+      }
+    })
+    .catch(() => {});
+});
+
+// Keyboard close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLogoutDialog();
+});
+</script>
+
+</body>
+</html>

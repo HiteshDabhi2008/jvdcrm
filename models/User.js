@@ -20,6 +20,22 @@ const UserSchema = new mongoose.Schema({
         lowercase: true,
         index: true 
     },
+    phone: {
+        type: String,
+        trim: true
+    },
+    address: {
+        type: String,
+        trim: true
+    },
+    department: {
+        type: String,
+        trim: true
+    },
+    designation: {
+        type: String,
+        trim: true
+    },
     role: { 
         type: String, 
         required: true, 

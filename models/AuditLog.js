@@ -20,6 +20,9 @@ const AuditLogSchema = new mongoose.Schema({
         enum: [
             'LOGIN',
             'LOGOUT',
+            'USER_REGISTRATION',
+            'PROFILE_UPDATE',
+            'PASSWORD_CHANGE',
             'CASE_CREATE',
             'CASE_UPDATE',
             'CASE_STATUS_CHANGE',

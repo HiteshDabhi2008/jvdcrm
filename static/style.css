@@ -2458,3 +2458,53 @@ textarea.form-control {
   }
 }
 
+
+/* ═════════════════════════════════════════════════════════════════
+   PROFILE PAGE — Shared Styles (also inlined in profile.html)
+   ═════════════════════════════════════════════════════════════════ */
+
+/* Realistic Button Variants for Profile & Nav */
+.btn-login-real {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 26px;
+  background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #40916c 100%);
+  color: #fff; font-family: inherit; font-size: 0.92rem; font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+  cursor: pointer; text-decoration: none; letter-spacing: -0.01em;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(27,67,50,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.btn-login-real:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(27,67,50,0.45); }
+.btn-login-real:active { transform: translateY(0); }
+
+.btn-logout-real {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 26px;
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%);
+  color: #fff; font-family: inherit; font-size: 0.92rem; font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+  cursor: pointer; text-decoration: none; letter-spacing: -0.01em;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(220,38,38,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.btn-logout-real:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(220,38,38,0.45); }
+.btn-logout-real:active { transform: translateY(0); }
+
+/* Login page submit button */
+.btn-login-submit {
+  width: 100%; padding: 14px 24px;
+  background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #40916c 100%);
+  color: #fff; font-family: inherit; font-size: 1rem; font-weight: 700;
+  border: none; border-radius: 12px; cursor: pointer; letter-spacing: -0.01em;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(27,67,50,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 6px; position: relative; overflow: hidden;
+}
+.btn-login-submit::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+}
+.btn-login-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(27,67,50,0.45); }
+.btn-login-submit:active:not(:disabled) { transform: translateY(0); }
+.btn-login-submit:disabled { opacity: 0.65; cursor: not-allowed; }

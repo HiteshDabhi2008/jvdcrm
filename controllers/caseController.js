@@ -2,6 +2,7 @@ const Case = require('../models/Case');
 const { getNextRegNo } = require('../models/Counter');
 const { recordAudit } = require('../services/auditService');
 const { sanitizeString } = require('../middleware/security');
+const { parseContributionAmount, formatCurrencyINR } = require('../services/contributionService');
 
 // Create New Case
 async function createCase(req, res, next) {
@@ -261,14 +262,37 @@ async function getCasesApi(req, res) {
                 .lean()
         ]);
 
-        res.json({
+        const isHead = req.user && req.user.role === 'head';
+        let totalContribution = 0;
+        let contributionCount = 0;
+
+        if (isHead) {
+            const matchedDocs = await Case.find(filter).select('contribution').lean();
+            matchedDocs.forEach(c => {
+                const amt = parseContributionAmount(c.contribution);
+                if (amt > 0) {
+                    totalContribution += amt;
+                    contributionCount++;
+                }
+            });
+        }
+
+        const responsePayload = {
             success: true,
             total,
             page: pageNum,
             limit: limitNum,
             totalPages: Math.ceil(total / limitNum) || 1,
             cases
-        });
+        };
+
+        if (isHead) {
+            responsePayload.total_contribution = totalContribution;
+            responsePayload.total_contribution_formatted = formatCurrencyINR(totalContribution);
+            responsePayload.contribution_cases_count = contributionCount;
+        }
+
+        res.json(responsePayload);
     } catch (err) {
         res.status(500).json({ success: false, error: 'Failed to retrieve cases: ' + err.message });
     }

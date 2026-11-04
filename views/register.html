@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Registration – Jivdaya Vatsalya Dham CRM</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ════ NAVBAR (Unified across all pages) ════ -->
+<nav class="navbar">
+  <a class="nav-brand" href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}">
+    <div class="nav-logo">
+      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
+    </div>
+    <span class="nav-name">
+      Jivdaya Vatsalya Dham
+      <small>Edufun Foundation Trust</small>
+    </span>
+  </a>
+
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+
+  <div class="nav-links" id="navLinks">
+    <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
+    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
+    <div class="nav-auth">
+      <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-outline btn-sm">🔑 Staff Sign In</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-wrap">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ 'error' if cat == 'error' else 'success' }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ════ AUTH WRAPPER ════ -->
+<div class="auth-wrap">
+  <div class="auth-card" style="max-width:520px;">
+
+    <div class="auth-logo">
+      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
+      <h2>Staff Registration &amp; Onboarding</h2>
+      <p>Jivdaya Vatsalya Dham &bull; Edufun Foundation Trust</p>
+    </div>
+
+    <!-- ── Registration Form ── -->
+    <form method="POST" action="{{ url_for('register') if url_for is defined else '/register' }}" id="registerForm" autocomplete="off">
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name <span class="req">*</span></label>
+        <input class="form-control" type="text" id="full_name" name="full_name"
+               placeholder="Enter your full name" autocomplete="name" required/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username <span class="req">*</span></label>
+        <input class="form-control" type="text" id="username" name="username"
+               placeholder="Choose a username (lowercase, letters/numbers/_)" autocomplete="username"
+               pattern="[a-z0-9_]{3,}" title="Minimum 3 characters: lowercase letters, numbers, underscores only" required/>
+        <small style="color:var(--text-500);font-size:0.78rem;">Minimum 3 characters. Only lowercase letters, numbers, and underscores.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email <small style="color:var(--text-500);font-weight:400;">(Optional)</small></label>
+        <input class="form-control" type="email" id="email" name="email"
+               placeholder="Enter your email address" autocomplete="email"/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="phone">Phone Number <small style="color:var(--text-500);font-weight:400;">(Optional)</small></label>
+        <input class="form-control" type="tel" id="phone" name="phone"
+               placeholder="Enter your phone number" autocomplete="tel"/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password <span class="req">*</span></label>
+        <input class="form-control" type="password" id="password" name="password"
+               placeholder="Create a strong password (min 6 characters)" autocomplete="new-password"
+               minlength="6" required/>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password <span class="req">*</span></label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password"
+               placeholder="Re-enter your password" autocomplete="new-password"
+               minlength="6" required/>
+      </div>
+
+      <div id="passwordMismatch" style="display:none;color:#dc2626;font-size:0.84rem;margin-bottom:8px;font-weight:600;">
+        ⛔ Passwords do not match.
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" type="submit" id="submitBtn" style="margin-top:8px;">
+        📝 Create Staff Account →
+      </button>
+    </form>
+
+    <!-- Google SSO alternative (optional if configured) -->
+    <div class="or-divider">or register with</div>
+    <a href="{{ url_for('google.login') if url_for is defined else '/auth/google' }}" class="btn-google" id="googleBtn">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"/>
+      Continue with Google
+    </a>
+
+    <!-- Onboarding Information -->
+    <div style="margin-top:24px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:18px 20px;text-align:left;">
+      <h4 style="font-size:0.92rem;font-weight:700;color:var(--text-900);margin-bottom:12px;display:flex;align-items:center;gap:6px;">
+        📋 Registration Information
+      </h4>
+      <ul style="font-size:0.86rem;color:var(--text-700);line-height:1.7;padding-left:18px;margin:0;">
+        <li style="margin-bottom:8px;">
+          <strong>Credentials-Based Registration:</strong> Create your account with a username and password. You can also optionally sign up with Google.
+        </li>
+        <li style="margin-bottom:8px;">
+          <strong>Editable Profile:</strong> After registration, you can update your name, email, phone, address, department, and designation from your profile page at any time.
+        </li>
+        <li style="margin-bottom:8px;">
+          <strong>Default Role:</strong> New staff members are initialized with the <strong>Care Employee</strong> role to register admissions, update cases, and search records.
+        </li>
+        <li>
+          <strong>Head Privileges:</strong> The first registered user automatically receives Head Administrator status. Additional privileges are granted by the administrator.
+        </li>
+      </ul>
+    </div>
+
+    <div class="auth-divider"></div>
+    <div class="auth-switch">
+      Already registered? <a href="{{ url_for('login') if url_for is defined else 'login.html' }}">Sign in to your account here &rarr;</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════ STATUS BAR (Unified across all pages) ════ -->
+<footer class="status-bar">
+  <div class="sb-item">📧 info@edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">📞 97272-97187</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🌐 edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🕐 24/7 Emergency Helpline</div>
+</footer>
+
+<script>
+const googleBtn = document.getElementById('googleBtn');
+if (googleBtn) {
+  googleBtn.addEventListener('click', function() {
+    this.innerHTML = '<span class="spinner-inline"></span> Connecting to Google...';
+  });
+}
+
+// Client-side password match validation
+const form = document.getElementById('registerForm');
+const pw = document.getElementById('password');
+const cpw = document.getElementById('confirm_password');
+const mismatchMsg = document.getElementById('passwordMismatch');
+
+function checkMatch() {
+  if (cpw.value && pw.value !== cpw.value) {
+    mismatchMsg.style.display = 'block';
+  } else {
+    mismatchMsg.style.display = 'none';
+  }
+}
+pw.addEventListener('input', checkMatch);
+cpw.addEventListener('input', checkMatch);
+
+form.addEventListener('submit', function(e) {
+  if (pw.value !== cpw.value) {
+    e.preventDefault();
+    mismatchMsg.style.display = 'block';
+    cpw.focus();
+    return;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-inline"></span> Creating Account...';
+});
+</script>
+
+</body>
+</html>

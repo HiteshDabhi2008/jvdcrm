@@ -4,7 +4,7 @@ const router = express.Router();
 const { isAuthenticated } = require('../middleware/auth');
 const { isHead } = require('../middleware/rbac');
 const { apiLimiter } = require('../middleware/rateLimiter');
-const { getCurrentUserApi } = require('../controllers/authController');
+const { getCurrentUserApi, updateProfile, changePassword } = require('../controllers/authController');
 const { 
     getCasesApi, 
     getCaseDetailsApi, 
@@ -36,6 +36,10 @@ router.get('/health', (req, res) => {
 
 // ── Authentication Info ──
 router.get('/auth/me', getCurrentUserApi);
+
+// ── Profile Management (Self-Service) ──
+router.put('/profile', isAuthenticated, updateProfile);
+router.put('/profile/password', isAuthenticated, changePassword);
 
 // ── Cases Endpoints (Authenticated) ──
 router.get('/cases', isAuthenticated, getCasesApi);

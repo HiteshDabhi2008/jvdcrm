@@ -1,5 +1,6 @@
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
+const { parseContributionAmount } = require('./contributionService');
 
 /**
  * Generate formatted Excel Workbook using ExcelJS
@@ -92,6 +93,32 @@ async function generateExcelBuffer(cases) {
         });
     });
 
+    // Total Summary Row (Head Export)
+    let totalContribution = 0;
+    cases.forEach(c => {
+        totalContribution += parseContributionAmount(c.contribution);
+    });
+
+    const summaryRow = worksheet.addRow({
+        reg_no: 'TOTAL / SUMMARY',
+        caller_name: `${cases.length} Total Cases`,
+        treatment: 'Total Caller Contributions:',
+        contribution: '₹' + totalContribution.toLocaleString('en-IN')
+    });
+    summaryRow.height = 24;
+    summaryRow.eachCell({ includeEmpty: true }, (cell) => {
+        cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF163D2E' } };
+        cell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE6F4EA' }
+        };
+        cell.border = {
+            top: { style: 'medium', color: { argb: 'FF163D2E' } },
+            bottom: { style: 'medium', color: { argb: 'FF163D2E' } }
+        };
+    });
+
     return await workbook.xlsx.writeBuffer();
 }
 
@@ -122,18 +149,24 @@ function streamPdfReport(cases, res, filterSummary = '') {
 
     let y = 60;
 
+    let totalContribution = 0;
+    cases.forEach(c => {
+        totalContribution += parseContributionAmount(c.contribution);
+    });
+    const contributionSummaryText = `Total Records: ${cases.length}  |  Total Caller Contribution: ₹${totalContribution.toLocaleString('en-IN')}`;
+
     // Filter subtitle if applicable
     if (filterSummary) {
         doc.fillColor('#4B5563')
            .fontSize(8.5)
            .font('Helvetica-Oblique')
-           .text(`Filter Applied: ${filterSummary} (${cases.length} records)`, 30, y);
+           .text(`Filter Applied: ${filterSummary} (${cases.length} records)  |  Total Contribution: ₹${totalContribution.toLocaleString('en-IN')}`, 30, y);
         y += 18;
     } else {
         doc.fillColor('#4B5563')
            .fontSize(8.5)
-           .font('Helvetica-Oblique')
-           .text(`Total Records: ${cases.length}`, 30, y);
+           .font('Helvetica-Bold')
+           .text(contributionSummaryText, 30, y);
         y += 18;
     }
 

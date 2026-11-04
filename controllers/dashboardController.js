@@ -1,4 +1,5 @@
 const Case = require('../models/Case');
+const { parseContributionAmount, formatCurrencyINR } = require('../services/contributionService');
 
 /**
  * Returns comprehensive, real-time database metrics for the Dashboard.
@@ -66,6 +67,23 @@ async function getDashboardStatsApi(req, res) {
             if (t === 'Domestic') stats.domestic = item.count;
             else if (t === 'Wild') stats.wild = item.count;
         });
+
+        const isHead = req.user && req.user.role === 'head';
+        if (isHead) {
+            const casesForContributions = await Case.find(matchActive).select('contribution').lean();
+            let totalContribution = 0;
+            let contributionCount = 0;
+            casesForContributions.forEach(c => {
+                const amt = parseContributionAmount(c.contribution);
+                if (amt > 0) {
+                    totalContribution += amt;
+                    contributionCount++;
+                }
+            });
+            stats.total_contribution = totalContribution;
+            stats.total_contribution_formatted = formatCurrencyINR(totalContribution);
+            stats.contribution_cases_count = contributionCount;
+        }
 
         res.json({
             success: true,

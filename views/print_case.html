@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Print Case – {{ case.reg_no if case is defined else '' }} – JVD</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ════ NAVBAR (Unified across all pages) ════ -->
+<nav class="navbar">
+  <a class="nav-brand" href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}">
+    <div class="nav-logo">
+      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
+    </div>
+    <span class="nav-name">
+      Jivdaya Vatsalya Dham
+      <small>Edufun Foundation Trust</small>
+    </span>
+  </a>
+
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+
+  <div class="nav-links" id="navLinks">
+    <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
+    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
+    <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
+    <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="nav-link">View Records</a>
+    {% if current_user and current_user.role == 'head' %}
+      <a href="{{ url_for('admin') if url_for is defined else '/admin' }}" class="nav-link">Admin</a>
+    {% endif %}
+    {% if current_user %}
+      <a href="{{ url_for('profile') if url_for is defined else '/profile' }}" class="user-badge" style="text-decoration:none;">
+        👤 {{ current_user.full_name }}
+        <span class="role-pill {{ 'role-head' if current_user.role == 'head' else 'role-employee' }}">
+          {{ current_user.role }}
+        </span>
+      </a>
+      <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn btn-outline btn-sm" onclick="return confirmLogoutNav(event)">?? Logout</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ════ PRINT CONTROLS (Hidden during printing) ════ -->
+<div class="print-controls">
+  <button class="btn btn-primary" onclick="window.print()">🖨 Print / Save as PDF</button>
+  <button class="btn btn-blue" onclick="takeScreenshot()">📸 Screenshot</button>
+  <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="btn btn-green">➕ New Case</a>
+  {% if current_user and current_user.role == 'head' %}
+    <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="btn btn-ghost">📊 View Records</a>
+  {% endif %}
+  <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="btn btn-ghost">← Dashboard</a>
+</div>
+
+<!-- ════ A4 HOSPITAL FORM PAPER ════ -->
+<div class="paper" id="printPaper">
+
+  <!-- Header -->
+  <div class="ph">
+    <div class="ph-logo">
+      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
+    </div>
+    <div class="ph-text">
+      <h1>JIVDAYA VATSALYA DHAM</h1>
+      <h3>VETERINARY HOSPITAL &amp; ANIMAL SHELTER CARE</h3>
+      <p><strong>Edufun Foundation Trust</strong> &bull; Registration No. E/1897/BK</p>
+      <p>Hospital: NH-168, Dhanera Khimat Highway, At: Samarvada Village, Ta: Dhanera &bull; Helpline: 97272-97187</p>
+      <p>Head Office: 38, Navgrah Society, Behind Madhusudan Plaza, Dhanera, Banaskantha, Gujarat - 385310</p>
+      <p>Email: info@edufunfoundation.in &bull; Web: edufunfoundation.in</p>
+    </div>
+  </div>
+
+  <div class="print-doc-title">
+    OFFICIAL VETERINARY ADMISSION &amp; MEDICAL TREATMENT RECORD
+  </div>
+
+  <!-- Key Info Header Bar -->
+  <div class="case-meta-bar">
+    <div class="meta-item">
+      <span class="meta-label">Registration No.</span>
+      <span class="meta-val highlight">{{ case.reg_no if case is defined else '' }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Admission Date &amp; Time</span>
+      <span class="meta-val">{{ case.post_time.slice(0, 16).replace('T', ' ') if (case is defined and case.post_time) else 'N/A' }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Current Status</span>
+      <span class="meta-val badge">{{ case.status if case is defined else 'Under Treatment' }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Animal Classification</span>
+      <span class="meta-val">{{ case.animal_type if case is defined else '' }}</span>
+    </div>
+  </div>
+
+  <!-- 2-Column Section Layout -->
+  <div class="case-grid">
+    <!-- Box 1: Patient Animal Identity -->
+    <div class="case-box">
+      <div class="box-header">🐾 Animal Patient Profile</div>
+      <table class="card-table">
+        <tr>
+          <th>Species:</th>
+          <td><strong>{{ case.species if case is defined else '' }}</strong></td>
+          <th>Gender / Sex:</th>
+          <td>{{ case.sex if case is defined else 'Unknown' }}</td>
+        </tr>
+        <tr>
+          <th>Type:</th>
+          <td>{{ case.animal_type if case is defined else '' }}</td>
+          <th>Contribution:</th>
+          <td>{{ ('₹' + case.contribution) if (case is defined and case.contribution) else 'None' }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Box 2: Rescuer & Location Information -->
+    <div class="case-box">
+      <div class="box-header">📞 Rescuer &amp; Location Details</div>
+      <table class="card-table">
+        <tr>
+          <th>Caller Name:</th>
+          <td><strong>{{ case.caller_name if case is defined else '' }}</strong></td>
+          <th>Contact No.:</th>
+          <td><strong>{{ case.contact_no if case is defined else '' }}</strong></td>
+        </tr>
+        <tr>
+          <th>Rescue Location:</th>
+          <td colspan="3">{{ address if address is defined else '' }}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Box 3: Incident Cause & Observations -->
+  <div class="case-box full-width">
+    <div class="box-header">🩺 Incident Cause &amp; Clinical Description</div>
+    <div class="box-body">
+      <p><strong>Cause of Injury / Illness:</strong> {{ case.cause if case is defined else 'N/A' }}</p>
+      {% if case is defined and case.discrimination %}
+        <p><strong>Clinical Notes / Detailed Symptoms:</strong> {{ case.discrimination }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Box 4: Treatment Provided -->
+  <div class="case-box full-width">
+    <div class="box-header">💉 Veterinary Treatment Administered</div>
+    <div class="box-body treatment-box">
+      <p>{{ case.treatment if (case is defined and case.treatment) else 'First aid / wound dressing provided on admission.' }}</p>
+    </div>
+  </div>
+
+  <!-- Compact Follow-Up Clinical Observation Table (3 clean rows instead of 12) -->
+  <div class="case-box full-width">
+    <div class="box-header">📋 Follow-Up Clinical Progress &amp; Observations</div>
+    <table class="compact-obs-table">
+      <thead>
+        <tr>
+          <th style="width:18%;">Date &amp; Time</th>
+          <th style="width:47%;">Observation / Vitals</th>
+          <th style="width:35%;">Prescription / Treatment Given</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+        <tr>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+        <tr>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Handler & Audit Stamp -->
+  <div class="case-footer-meta">
+    <span><strong>Attending Staff / Logged By:</strong> {{ case.last_edited_by if (case is defined and case.last_edited_by) else 'JVD Staff' }}</span>
+    <span><strong>Verification:</strong> Edufun Foundation Trust Official Clinical Record</span>
+  </div>
+
+  <!-- Signatures -->
+  <div class="sign-row">
+    <div class="sign-block">
+      <div class="sign-line"></div>
+      <strong>Prepared By (Staff)</strong>
+    </div>
+    <div class="sign-block">
+      <div class="sign-line"></div>
+      <strong>Attending Veterinarian</strong>
+    </div>
+    <div class="sign-block">
+      <div class="sign-line"></div>
+      <strong>Authorized Signatory (JVD)</strong>
+    </div>
+  </div>
+
+  <!-- Paper Footer -->
+  <div class="paper-footer">
+    EDUFUN FOUNDATION TRUST &bull; JIVDAYA VATSALYA DHAM VETERINARY CARE &bull; NH-168, DHANERA &bull; HELPLINE: 97272-97187
+  </div>
+
+</div>
+
+<!-- ════ STATUS BAR (Unified across all pages) ════ -->
+<footer class="status-bar">
+  <div class="sb-item">📧 info@edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">📞 97272-97187</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🌐 edufunfoundation.in</div>
+  <div class="sb-div">|</div>
+  <div class="sb-item">🕐 24/7 Emergency Helpline</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+function takeScreenshot(e){
+  const btn = (e && e.target) || (window.event && window.event.target) || document.querySelector('.btn-blue');
+  if(btn){
+    btn.textContent = '⏳ Capturing…';
+    btn.disabled = true;
+  }
+  html2canvas(document.getElementById('printPaper'), {
+    scale: 2,
+    useCORS: true,
+    backgroundColor: '#ffffff'
+  }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = `JVD_Case_{{ case.reg_no if case is defined else 'Record' }}_${new Date().toISOString().slice(0,10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent = '📸 Screenshot';
+    btn.disabled = false;
+  }).catch(() => {
+    alert('Screenshot capture failed. Please use Print / Save as PDF instead.');
+    btn.textContent = '📸 Screenshot';
+    btn.disabled = false;
+  });
+}
+</script>
+
+</body>
+</html>

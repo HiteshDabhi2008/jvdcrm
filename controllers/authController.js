@@ -2,6 +2,7 @@ const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const bcrypt = require('bcrypt');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { recordAudit } = require('../services/auditService');
 
@@ -12,6 +13,9 @@ const HEAD_ADMIN_EMAIL = (process.env.HEAD_ADMIN_EMAIL || 'info@edufunfoundation
 function initPassport() {
     passport.use(new LocalStrategy(async (username, password, done) => {
         try {
+            if (mongoose.connection.readyState !== 1) {
+                return done(null, false, { message: '⚠️ Database not connected: Please whitelist your IP address in MongoDB Atlas (Network Access → Allow Access from Anywhere).' });
+            }
             const cleanUsername = (username || '').trim().toLowerCase();
             const user = await User.findOne({ username: cleanUsername });
             if (!user) {
@@ -49,13 +53,6 @@ function initPassport() {
             try {
                 const email = (profile.emails && profile.emails[0] ? profile.emails[0].value : '').toLowerCase();
 
-                // Enforce organizational email domain restriction if configured
-                if (ALLOWED_DOMAIN && !email.endsWith(`@${ALLOWED_DOMAIN}`)) {
-                    return done(null, false, { 
-                        message: `⛔ Access restricted. Only @${ALLOWED_DOMAIN} accounts are authorized for JVD CRM.` 
-                    });
-                }
-
                 let user = await User.findOne({ email });
                 if (!user && profile.id) {
                     user = await User.findOne({ googleId: profile.id });
@@ -87,7 +84,7 @@ function initPassport() {
                         actor: user,
                         action: 'USER_REGISTRATION',
                         target: user.email,
-                        details: `Staff member onboarded via Google Workspace (@${ALLOWED_DOMAIN}) with initial role "${assignedRole}"`
+                        details: `Staff member onboarded via Google with initial role "${assignedRole}"`
                     });
                 } else {
                     user.googleId = profile.id;
@@ -118,11 +115,193 @@ function initPassport() {
     });
 }
 
-// Compulsory Google Workspace Registration Handler
+// Manual Username/Password Registration Handler
 async function registerUser(req, res, next) {
     try {
-        req.flash('error', `⛔ Manual registration is disabled. Staff registration is compulsory through Google Workspace (@${ALLOWED_DOMAIN}). Please click "Register & Onboard with Google (@${ALLOWED_DOMAIN})".`);
-        return res.redirect('/register');
+        if (mongoose.connection.readyState !== 1) {
+            req.flash('error', '⚠️ Database not connected: Please whitelist your current IP address in MongoDB Atlas (Network Access → Allow Access from Anywhere).');
+            return res.redirect('/register');
+        }
+        const { full_name, username, email, phone, password, confirm_password } = req.body;
+
+        // Validation
+        const cleanUsername = (username || '').trim().toLowerCase();
+        const cleanEmail = (email || '').trim().toLowerCase();
+        const cleanFullName = (full_name || '').trim();
+        const cleanPhone = (phone || '').trim();
+
+        if (!cleanFullName || !cleanUsername || !password) {
+            req.flash('error', '⛔ Full name, username, and password are required.');
+            return res.redirect('/register');
+        }
+
+        if (cleanUsername.length < 3) {
+            req.flash('error', '⛔ Username must be at least 3 characters long.');
+            return res.redirect('/register');
+        }
+
+        if (!/^[a-z0-9_]+$/.test(cleanUsername)) {
+            req.flash('error', '⛔ Username may only contain lowercase letters, numbers, and underscores.');
+            return res.redirect('/register');
+        }
+
+        if (password.length < 6) {
+            req.flash('error', '⛔ Password must be at least 6 characters long.');
+            return res.redirect('/register');
+        }
+
+        if (password !== confirm_password) {
+            req.flash('error', '⛔ Passwords do not match.');
+            return res.redirect('/register');
+        }
+
+        // Check for duplicate username
+        const existingUser = await User.findOne({ username: cleanUsername });
+        if (existingUser) {
+            req.flash('error', '⛔ That username is already taken. Please choose a different one.');
+            return res.redirect('/register');
+        }
+
+        // Check for duplicate email (if provided)
+        if (cleanEmail) {
+            const existingEmail = await User.findOne({ email: cleanEmail });
+            if (existingEmail) {
+                req.flash('error', '⛔ An account with that email already exists.');
+                return res.redirect('/register');
+            }
+        }
+
+        // Auto-assign first user as head administrator
+        const userCount = await User.countDocuments({});
+        const assignedRole = (userCount === 0) ? 'head' : 'employee';
+
+        // Hash password
+        const saltRounds = 12;
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+        const newUser = new User({
+            full_name: cleanFullName,
+            username: cleanUsername,
+            email: cleanEmail || undefined,
+            phone: cleanPhone || undefined,
+            password: hashedPassword,
+            role: assignedRole,
+            status: 'active',
+            last_login: new Date()
+        });
+        await newUser.save();
+
+        await recordAudit({
+            actor: newUser,
+            action: 'USER_REGISTRATION',
+            target: newUser.username,
+            details: `Staff member registered with credentials (role: "${assignedRole}")`
+        });
+
+        // Auto-login after registration
+        req.logIn(newUser, (loginErr) => {
+            if (loginErr) return next(loginErr);
+            req.flash('success', `✅ Registration successful! Welcome, ${newUser.full_name}. ${assignedRole === 'head' ? 'You have been assigned Head Administrator privileges.' : ''}`);
+            res.redirect('/dashboard');
+        });
+    } catch (err) {
+        if (err.code === 11000) {
+            req.flash('error', '⛔ That username or email is already in use.');
+            return res.redirect('/register');
+        }
+        next(err);
+    }
+}
+
+// Update Profile (Mutable Properties)
+async function updateProfile(req, res, next) {
+    try {
+        if (!req.isAuthenticated() || !req.user) {
+            return res.status(401).json({ error: 'Not authenticated' });
+        }
+
+        const { full_name, email, phone, address, department, designation } = req.body;
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // Update mutable fields
+        if (full_name && full_name.trim()) user.full_name = full_name.trim();
+        if (email !== undefined) user.email = email.trim().toLowerCase();
+        if (phone !== undefined) user.phone = phone.trim();
+        if (address !== undefined) user.address = address.trim();
+        if (department !== undefined) user.department = department.trim();
+        if (designation !== undefined) user.designation = designation.trim();
+
+        await user.save();
+
+        await recordAudit({
+            req,
+            action: 'PROFILE_UPDATE',
+            targetType: 'USER',
+            targetId: user.username,
+            details: { updated_fields: Object.keys(req.body).filter(k => req.body[k] !== undefined) }
+        });
+
+        res.json({ success: true, message: 'Profile updated successfully.', user: {
+            full_name: user.full_name,
+            email: user.email,
+            phone: user.phone,
+            address: user.address,
+            department: user.department,
+            designation: user.designation
+        }});
+    } catch (err) {
+        next(err);
+    }
+}
+
+// Change Password
+async function changePassword(req, res, next) {
+    try {
+        if (!req.isAuthenticated() || !req.user) {
+            return res.status(401).json({ error: 'Not authenticated' });
+        }
+
+        const { current_password, new_password, confirm_new_password } = req.body;
+
+        if (!new_password || new_password.length < 6) {
+            return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+        }
+
+        if (new_password !== confirm_new_password) {
+            return res.status(400).json({ error: 'New passwords do not match.' });
+        }
+
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        // If user has an existing password, verify current password
+        if (user.password) {
+            if (!current_password) {
+                return res.status(400).json({ error: 'Current password is required.' });
+            }
+            const isMatch = await bcrypt.compare(current_password, user.password);
+            if (!isMatch) {
+                return res.status(400).json({ error: 'Current password is incorrect.' });
+            }
+        }
+
+        user.password = await bcrypt.hash(new_password, 12);
+        await user.save();
+
+        await recordAudit({
+            req,
+            action: 'PASSWORD_CHANGE',
+            targetType: 'USER',
+            targetId: user.username,
+            details: { method: 'self-service' }
+        });
+
+        res.json({ success: true, message: 'Password changed successfully.' });
     } catch (err) {
         next(err);
     }
@@ -140,6 +319,10 @@ function getCurrentUserApi(req, res) {
             full_name: req.user.full_name,
             username: req.user.username,
             email: req.user.email,
+            phone: req.user.phone,
+            address: req.user.address,
+            department: req.user.department,
+            designation: req.user.designation,
             role: req.user.role,
             status: req.user.status,
             avatar: req.user.avatar,
@@ -169,6 +352,9 @@ async function logoutUser(req, res) {
 module.exports = {
     initPassport,
     registerUser,
+    updateProfile,
+    changePassword,
     getCurrentUserApi,
     logoutUser
 };
+

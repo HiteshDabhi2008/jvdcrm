@@ -23,9 +23,20 @@ if (mongoUri.includes('user:password@cluster.mongodb.net')) {
     mongoUri = 'mongodb://127.0.0.1:27017/jvd_crm';
 }
 
-mongoose.connect(mongoUri)
-    .then(() => console.log(`[JVD] MongoDB Connected successfully to ${mongoUri}`))
-    .catch(err => console.error('[JVD] MongoDB Connection Error:', err.message));
+mongoose.connection.on('connected', () => {
+    console.log('[JVD] ✅ MongoDB Atlas Connected successfully to database: jvd_crm');
+});
+
+mongoose.connection.on('error', (err) => {
+    console.error('[JVD] ❌ MongoDB Connection Error:', err.message);
+});
+
+mongoose.connection.on('disconnected', () => {
+    console.warn('[JVD] ⚠️ MongoDB Disconnected. Retrying...');
+});
+
+mongoose.connect(mongoUri, { dbName: 'jvd_crm' })
+    .catch(err => console.error('[JVD] Initial MongoDB Connection Error:', err.message));
 
 // ── 2. Security Headers & Parsers ──
 app.use(securityHeaders);
@@ -35,6 +46,8 @@ app.use(express.json({ limit: '2mb' }));
 
 // ── 3. Static Files ──
 app.use('/static', express.static(path.join(__dirname, 'static')));
+app.use(express.static(path.join(__dirname, 'static')));
+app.use(express.static(path.join(__dirname, 'views'), { index: false }));
 app.use(express.static(path.join(__dirname, '.'), { index: false }));
 
 // ── 4. Session Configuration ──
@@ -59,7 +72,8 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // ── 6. Nunjucks Template Engine Setup ──
-const env = nunjucks.configure('.', {
+app.set('views', path.join(__dirname, 'views'));
+const env = nunjucks.configure([path.join(__dirname, 'views'), path.join(__dirname, '.')], {
     autoescape: true,
     express: app,
     noCache: !isProduction
