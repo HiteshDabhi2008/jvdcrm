@@ -220,7 +220,7 @@ async function updateProfile(req, res, next) {
             return res.status(401).json({ error: 'Not authenticated' });
         }
 
-        const { full_name, email, phone, address, department, designation } = req.body;
+        const { full_name, email, phone, address, department, designation, avatar } = req.body;
         const user = await User.findById(req.user._id);
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
@@ -233,6 +233,7 @@ async function updateProfile(req, res, next) {
         if (address !== undefined) user.address = address.trim();
         if (department !== undefined) user.department = department.trim();
         if (designation !== undefined) user.designation = designation.trim();
+        if (avatar !== undefined) user.avatar = avatar.trim();
 
         await user.save();
 
