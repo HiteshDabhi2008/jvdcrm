@@ -35,7 +35,7 @@ mongoose.connection.on('disconnected', () => {
     console.warn('[JVD] ⚠️ MongoDB Disconnected. Retrying...');
 });
 
-mongoose.connect(mongoUri, { dbName: 'jvd_crm', tls: true, serverSelectionTimeoutMS: 10000 })
+mongoose.connect(mongoUri, { dbName: 'jvd_crm' })
     .catch(err => console.error('[JVD] Initial MongoDB Connection Error:', err.message));
 
 // ── 2. Security Headers & Parsers ──
