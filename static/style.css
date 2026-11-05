@@ -78,6 +78,9 @@
   --status-death-bg:    #fee2e2;
   --status-death-text:  #991b1b;
   --status-death-border:#fecaca;
+  --status-adopt-bg:    #ede9fe;
+  --status-adopt-text:  #6d28d9;
+  --status-adopt-border:#ddd6fe;
   --red:                #dc2626;
 
   --status-run-bg:      #f1f5f9;
@@ -1303,6 +1306,12 @@ textarea.form-control {
   background: var(--status-death-bg);
   color: var(--status-death-text);
   border-color: var(--status-death-border);
+}
+
+.s-adopt {
+  background: var(--status-adopt-bg);
+  color: var(--status-adopt-text);
+  border-color: var(--status-adopt-border);
 }
 
 .s-run {

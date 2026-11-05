@@ -1,94 +1,106 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Case Saved – Jivdaya Vatsalya Dham CRM</title>
-  <link rel="stylesheet" href="/static/style.css"/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
 </head>
+
 <body>
 
-<!-- ════ NAVBAR (Unified across all pages) ════ -->
-<nav class="navbar">
-  <a class="nav-brand" href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}">
-    <div class="nav-logo">
-      <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo"/>
-    </div>
-    <span class="nav-name">
-      Jivdaya Vatsalya Dham
-      <small>Edufun Foundation Trust</small>
-    </span>
-  </a>
+  <!-- ════ NAVBAR (Unified across all pages) ════ -->
+  <nav class="navbar">
+    <a class="nav-brand" href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}">
+      <div class="nav-logo">
+        <img src="/static/JVD_logo.jpeg" onerror="this.onerror=null;this.src='JVD_logo.jpeg';" alt="JVD Logo" />
+      </div>
+      <span class="nav-name">
+        Jivdaya Vatsalya Dham
+        <small>Edufun Foundation Trust</small>
+      </span>
+    </a>
 
-  <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation"
+      onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
 
-  <div class="nav-links" id="navLinks">
-    <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
-    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
-    <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
-    <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="nav-link">View Records</a>
-    {% if current_user and current_user.role == 'head' %}
+    <div class="nav-links" id="navLinks">
+      <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
+      <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
+      <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
+      <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="nav-link">View Records</a>
+      {% if current_user and current_user.role == 'head' %}
       <a href="{{ url_for('admin') if url_for is defined else '/admin' }}" class="nav-link">Admin</a>
-    {% endif %}
-    {% if current_user %}
-      <a href="{{ url_for('profile') if url_for is defined else '/profile' }}" class="user-badge" style="text-decoration:none;">
+      {% endif %}
+      {% if current_user %}
+      <a href="{{ url_for('profile') if url_for is defined else '/profile' }}" class="user-badge"
+        style="text-decoration:none;">
         👤 {{ current_user.full_name }}
         <span class="role-pill {{ 'role-head' if current_user.role == 'head' else 'role-employee' }}">
           {{ current_user.role }}
         </span>
       </a>
-      <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn btn-outline btn-sm" onclick="return confirmLogoutNav(event)">?? Logout</a>
-    {% endif %}
-  </div>
-</nav>
-
-<!-- ════ SUCCESS CARD WRAPPER ════ -->
-<div class="success-wrap">
-  <div class="success-card">
-    <div class="success-icon">✅</div>
-    <h1>Case Registered Successfully!</h1>
-    <p style="color:var(--text-500);font-size:.95rem;margin-top:6px;">
-      The animal rescue case record has been saved securely to the veterinary database.
-    </p>
-
-    <!-- Reg No Box -->
-    <div class="reg-box">
-      <small>Assigned Case Registration Number</small>
-      {{ reg_no if reg_no is defined else '' }}
+      <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn btn-outline btn-sm"
+        onclick="return confirmLogoutNav(event)">?? Logout</a>
+      {% endif %}
     </div>
+  </nav>
 
-    {% if case is defined and case %}
-      <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:.88rem;color:var(--text-700);margin-bottom:12px;line-height:1.8;">
+  <!-- ════ SUCCESS CARD WRAPPER ════ -->
+  <div class="success-wrap">
+    <div class="success-card">
+      <div class="success-icon">✅</div>
+      <h1>Case Registered Successfully!</h1>
+      <p style="color:var(--text-500);font-size:.95rem;margin-top:6px;">
+        The animal rescue case record has been saved securely to the veterinary database.
+      </p>
+
+      <!-- Reg No Box -->
+      <div class="reg-box">
+        <small>Assigned Case Registration Number</small>
+        {{ reg_no if reg_no is defined else '' }}
+      </div>
+
+      {% if case is defined and case %}
+      <div
+        style="background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:.88rem;color:var(--text-700);margin-bottom:12px;line-height:1.8;">
         Caller: <strong>{{ case.caller_name }}</strong> &nbsp;|&nbsp;
         Species: <strong>{{ case.species }}</strong> &nbsp;|&nbsp;
         Status: <strong>{{ case.status }}</strong>
       </div>
-    {% endif %}
-
-    <div class="success-actions">
-      <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="btn btn-primary">➕ New Case</a>
-      <a href="{{ url_for('print_case', reg_no=reg_no) if (url_for is defined and reg_no is defined) else ('/print/' + (reg_no if reg_no is defined else '')) }}" class="btn btn-blue">🖨 Print Case Form</a>
-      {% if current_user and current_user.role == 'head' %}
-        <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="btn btn-green">📊 View Records</a>
       {% endif %}
-      <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="btn btn-ghost">← Dashboard</a>
+
+      <div class="success-actions">
+        <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="btn btn-primary">➕ New Case</a>
+        <a href="{{ url_for('print_case', reg_no=reg_no) if (url_for is defined and reg_no is defined) else ('/print/' + (reg_no if reg_no is defined else '')) }}"
+          class="btn btn-blue">🖨 Print Case Form</a>
+        {% if current_user and current_user.role == 'head' %}
+        <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="btn btn-green">📊 View
+          Records</a>
+        {% endif %}
+        <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="btn btn-ghost">←
+          Dashboard</a>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- ════ STATUS BAR (Unified across all pages) ════ -->
-<footer class="status-bar">
-  <div class="sb-item">📧 info@edufunfoundation.in</div>
-  <div class="sb-div">|</div>
-  <div class="sb-item">📞 97272-97187</div>
-  <div class="sb-div">|</div>
-  <div class="sb-item">🌐 edufunfoundation.in</div>
-  <div class="sb-div">|</div>
-  <div class="sb-item">🕐 24/7 Emergency Helpline</div>
-</footer>
+  <!-- ════ STATUS BAR (Unified across all pages) ════ -->
+  <footer class="status-bar">
+    <div class="sb-item">📧 info@edufunfoundation.in</div>
+    <div class="sb-div">|</div>
+    <div class="sb-item">📞 97272-97187</div>
+    <div class="sb-div">|</div>
+    <div class="sb-item" herf="https://edufunfoundation.in/">🌐 edufunfoundation.in</div>
+    <div class="sb-div">|</div>
+    <div class="sb-item">🕐 24/7 Emergency Helpline</div>
+  </footer>
 
 </body>
+
 </html>

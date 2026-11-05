@@ -128,15 +128,10 @@ env.addFilter('tojson', function(obj) {
 });
 
 // Standard options
-const STATUS_OPTIONS = [
-    "Under Treatment",
-    "Site Treatment",
-    "JVD Treatment",
-    "Release",
-    "Death",
-    "Run Away"
-];
+const { STATUS_OPTIONS, INITIAL_STATUS_OPTIONS, FINAL_STATUS_OPTIONS } = require('./models/Case');
 env.addGlobal('status_options', STATUS_OPTIONS);
+env.addGlobal('initial_status_options', INITIAL_STATUS_OPTIONS);
+env.addGlobal('final_status_options', FINAL_STATUS_OPTIONS);
 
 const SPECIES_MAP = {
     "Domestic": ["Dog","Cow","Buffalo","Puppy","Goat","Sheep","Horse",

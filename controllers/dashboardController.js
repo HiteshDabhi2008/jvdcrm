@@ -2,19 +2,44 @@ const Case = require('../models/Case');
 const { parseContributionAmount, formatCurrencyINR } = require('../services/contributionService');
 
 /**
- * Returns comprehensive, real-time database metrics for the Dashboard.
+ * Returns comprehensive, real-time database metrics for the Dashboard
+ * with dynamic filtering support (date range, species, animal classification).
  */
 async function getDashboardStatsApi(req, res) {
     try {
-        // Run aggregation across active (non-archived) cases
+        const { from_date, to_date, animal_type, species } = req.query;
+
+        // Build active query filter
         const matchActive = { is_archived: false };
+
+        if (animal_type && animal_type.trim()) {
+            matchActive.animal_type = animal_type.trim();
+        }
+
+        if (species && species.trim()) {
+            matchActive.species = new RegExp(`^${species.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+        }
+
+        if (from_date || to_date) {
+            matchActive.post_time = {};
+            if (from_date && from_date.trim()) {
+                matchActive.post_time.$gte = from_date.trim();
+            }
+            if (to_date && to_date.trim()) {
+                const d = new Date(to_date.trim());
+                d.setDate(d.getDate() + 1);
+                const nextDay = d.toISOString().slice(0, 10);
+                matchActive.post_time.$lt = nextDay;
+            }
+        }
 
         const [
             statusAggregation,
             typeAggregation,
             totalActiveCases,
             totalArchivedCases,
-            recentCases
+            recentCases,
+            availableSpecies
         ] = await Promise.all([
             // Status breakdown
             Case.aggregate([
@@ -30,9 +55,10 @@ async function getDashboardStatsApi(req, res) {
             Case.countDocuments({ is_archived: true }),
             Case.find(matchActive)
                 .sort({ post_time: -1, _id: -1 })
-                .limit(8)
+                .limit(10)
                 .select('reg_no caller_name contact_no animal_type species status post_time')
-                .lean()
+                .lean(),
+            Case.distinct('species', { is_archived: false })
         ]);
 
         // Map status counts
@@ -43,6 +69,7 @@ async function getDashboardStatsApi(req, res) {
             site_treatment: 0,
             jvd_treatment: 0,
             released: 0,
+            adopt: 0,
             death: 0,
             run_away: 0,
             domestic: 0,
@@ -55,8 +82,9 @@ async function getDashboardStatsApi(req, res) {
             else if (st === 'Site Treatment') stats.site_treatment = item.count;
             else if (st === 'JVD Treatment') stats.jvd_treatment = item.count;
             else if (st === 'Release') stats.released = item.count;
+            else if (st === 'Adopt') stats.adopt = item.count;
             else if (st === 'Death') stats.death = item.count;
-            else if (st === 'Run Away') stats.run_away = item.count;
+            else if (st === 'Run Away' || st === 'Runaway') stats.run_away = (stats.run_away || 0) + item.count;
         });
 
         // Combined overall active treatment (Under + Site + JVD)
@@ -88,7 +116,14 @@ async function getDashboardStatsApi(req, res) {
         res.json({
             success: true,
             stats,
-            recentCases
+            recentCases,
+            availableSpecies: (availableSpecies || []).filter(Boolean).sort(),
+            filters: {
+                from_date: from_date || '',
+                to_date: to_date || '',
+                animal_type: animal_type || '',
+                species: species || ''
+            }
         });
     } catch (err) {
         console.error('[Dashboard Stats Error]:', err);

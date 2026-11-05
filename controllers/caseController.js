@@ -1,4 +1,5 @@
 const Case = require('../models/Case');
+const { STATUS_OPTIONS, INITIAL_STATUS_OPTIONS, FINAL_STATUS_OPTIONS } = require('../models/Case');
 const { getNextRegNo } = require('../models/Counter');
 const { recordAudit } = require('../services/auditService');
 const { sanitizeString } = require('../middleware/security');
@@ -21,7 +22,9 @@ async function createCase(req, res, next) {
             discrimination,
             treatment,
             contribution,
-            status
+            status,
+            case_date,
+            case_time
         } = req.body;
 
         // Validation
@@ -36,10 +39,27 @@ async function createCase(req, res, next) {
             return res.redirect('/entry');
         }
 
+        // Construct admission date & time from user input (Card 1)
+        let postTime = '';
+        if (case_date && case_date.trim()) {
+            const cleanDate = case_date.trim();
+            let cleanTime = (case_time || '').trim();
+            if (!cleanTime) cleanTime = new Date().toTimeString().slice(0, 5);
+            if (cleanTime.length === 5) cleanTime += ':00';
+            postTime = `${cleanDate} ${cleanTime}`;
+        } else {
+            postTime = new Date().toISOString().replace('T', ' ').substring(0, 19);
+        }
+
         // Generate race-condition-free Reg No
         const newRegNo = await getNextRegNo();
-        const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
         const staffName = req.user ? (req.user.full_name || req.user.username) : 'Staff';
+
+        // At registration, assign declared initial status (Card 6: Under Treatment, Site Treatment, JVD Treatment)
+        const initialStatusCandidate = (status || '').trim();
+        const initialStatus = INITIAL_STATUS_OPTIONS.includes(initialStatusCandidate) 
+            ? initialStatusCandidate 
+            : 'Under Treatment';
 
         const newCase = new Case({
             reg_no: newRegNo,
@@ -56,11 +76,12 @@ async function createCase(req, res, next) {
             discrimination: discrimination ? discrimination.trim() : '',
             treatment: treatment.trim(),
             contribution: contribution ? contribution.trim() : '',
-            status: status || 'Under Treatment',
-            post_time: nowStr,
+            initial_status: initialStatus,
+            status: initialStatus,
+            post_time: postTime,
             created_by: staffName,
             last_edited_by: staffName,
-            last_edited_at: nowStr
+            last_edited_at: postTime
         });
 
         await newCase.save();
@@ -75,7 +96,9 @@ async function createCase(req, res, next) {
                 animal_type: newCase.animal_type,
                 species: newCase.species,
                 status: newCase.status,
-                caller: newCase.caller_name
+                initial_status: newCase.initial_status,
+                caller: newCase.caller_name,
+                admission_time: postTime
             }
         });
 
@@ -102,7 +125,6 @@ async function updateCase(req, res, next) {
             return res.redirect('/entry');
         }
 
-        const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
         const staffName = req.user ? (req.user.full_name || req.user.username) : 'Staff';
 
         const {
@@ -119,7 +141,11 @@ async function updateCase(req, res, next) {
             discrimination,
             treatment,
             contribution,
-            status
+            status,
+            case_date,
+            case_time,
+            update_date,
+            update_time
         } = req.body;
 
         if (caller_name) existing.caller_name = caller_name.trim();
@@ -136,11 +162,39 @@ async function updateCase(req, res, next) {
         if (treatment) existing.treatment = treatment.trim();
         if (contribution !== undefined) existing.contribution = contribution.trim();
         
+        // Update case admission date & time if user modified it in Card 1
+        if (case_date && case_date.trim()) {
+            const cleanCDate = case_date.trim();
+            let cleanCTime = (case_time || '').trim();
+            if (!cleanCTime) cleanCTime = '00:00';
+            if (cleanCTime.length === 5) cleanCTime += ':00';
+            existing.post_time = `${cleanCDate} ${cleanCTime}`;
+        }
+
+        // User input date and time for this update action
+        let userUpdateTimestamp = '';
+        if (update_date && update_date.trim()) {
+            const cleanUDate = update_date.trim();
+            let cleanUTime = (update_time || '').trim();
+            if (!cleanUTime) cleanUTime = new Date().toTimeString().slice(0, 5);
+            if (cleanUTime.length === 5) cleanUTime += ':00';
+            userUpdateTimestamp = `${cleanUDate} ${cleanUTime}`;
+        } else {
+            userUpdateTimestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
+        }
+
         const oldStatus = existing.status;
-        if (status) existing.status = status.trim();
+        if (status && status.trim()) {
+            const newStatus = status.trim();
+            existing.status = newStatus;
+            // Record final outcome date if status is one of the final / closed statuses
+            if (FINAL_STATUS_OPTIONS.includes(newStatus)) {
+                existing.final_status_date = userUpdateTimestamp;
+            }
+        }
 
         existing.last_edited_by = staffName;
-        existing.last_edited_at = nowStr;
+        existing.last_edited_at = userUpdateTimestamp;
 
         await existing.save();
 
@@ -153,7 +207,8 @@ async function updateCase(req, res, next) {
             details: {
                 oldStatus,
                 newStatus: existing.status,
-                treatment: existing.treatment
+                treatment: existing.treatment,
+                updated_at: userUpdateTimestamp
             }
         });
 
@@ -315,53 +370,73 @@ async function getCaseDetailsApi(req, res) {
     }
 }
 
-// Quick Status Update API
+// Quick Status Update API (with user input date & time)
 async function updateStatusApi(req, res) {
     try {
         const rawReg = (req.params.reg_no || '').trim();
-        const { status } = req.body;
+        const { status, update_date, update_time, update_datetime, notes } = req.body;
 
-        const validStatuses = [
-            'Under Treatment',
-            'Site Treatment',
-            'JVD Treatment',
-            'Release',
-            'Death',
-            'Run Away'
-        ];
+        const validStatuses = STATUS_OPTIONS;
 
-        if (!validStatuses.includes(status)) {
+        if (!status || !validStatuses.includes(status.trim())) {
             return res.status(400).json({ success: false, error: 'Invalid status provided' });
         }
 
         const safePattern = new RegExp(`^${rawReg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
         const staffName = req.user ? (req.user.full_name || req.user.username) : 'Staff';
-        const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
+        
+        let updateTimestamp = '';
+        if (update_datetime && update_datetime.trim()) {
+            updateTimestamp = update_datetime.trim().replace('T', ' ');
+            if (updateTimestamp.length === 16) updateTimestamp += ':00';
+        } else if (update_date && update_date.trim()) {
+            let t = (update_time || '').trim();
+            if (!t) t = new Date().toTimeString().slice(0, 5);
+            if (t.length === 5) t += ':00';
+            updateTimestamp = `${update_date.trim()} ${t}`;
+        } else {
+            updateTimestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
+        }
 
-        const updated = await Case.findOneAndUpdate(
-            { reg_no: safePattern },
-            {
-                status,
-                last_edited_by: staffName,
-                last_edited_at: nowStr
-            },
-            { returnDocument: 'after' }
-        );
-
-        if (!updated) {
+        const existingCase = await Case.findOne({ reg_no: safePattern });
+        if (!existingCase) {
             return res.status(404).json({ success: false, error: 'Case not found' });
         }
+
+        const cleanStatus = status.trim();
+        const oldStatus = existingCase.status;
+        existingCase.status = cleanStatus;
+        existingCase.last_edited_by = staffName;
+        existingCase.last_edited_at = updateTimestamp;
+
+        if (FINAL_STATUS_OPTIONS.includes(cleanStatus)) {
+            existingCase.final_status_date = updateTimestamp;
+        }
+
+        if (notes && notes.trim()) {
+            const entry = `[${updateTimestamp} Status Update: ${cleanStatus}] ${notes.trim()}`;
+            existingCase.discrimination = existingCase.discrimination 
+                ? `${existingCase.discrimination}\n${entry}` 
+                : entry;
+        }
+
+        await existingCase.save();
 
         // Record Audit
         await recordAudit({
             req,
             action: 'CASE_STATUS_CHANGE',
             targetType: 'CASE',
-            targetId: updated.reg_no,
-            details: { newStatus: status }
+            targetId: existingCase.reg_no,
+            details: { 
+                oldStatus,
+                newStatus: cleanStatus,
+                updated_at: updateTimestamp,
+                notes: notes ? notes.trim() : ''
+            }
         });
 
-        res.json({ success: true, case: updated });
+        res.json({ success: true, case: existingCase });
     } catch (err) {
         res.status(500).json({ success: false, error: err.message });
     }

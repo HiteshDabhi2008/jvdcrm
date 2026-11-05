@@ -1,12 +1,31 @@
 const mongoose = require('mongoose');
 
+// Initial status declared at registration (Card 6)
+const INITIAL_STATUS_OPTIONS = [
+    "Under Treatment",
+    "Site Treatment",
+    "JVD Treatment"
+];
+
+// Final / closing outcome status when updating the case
+const FINAL_STATUS_OPTIONS = [
+    "Release",
+    "Adopt",
+    "Death",
+    "Run Away",
+    "Runaway"
+];
+
+// Complete valid statuses across clinical lifecycle
 const STATUS_OPTIONS = [
     "Under Treatment",
     "Site Treatment",
     "JVD Treatment",
     "Release",
+    "Adopt",
     "Death",
-    "Run Away"
+    "Run Away",
+    "Runaway"
 ];
 
 const CaseSchema = new mongoose.Schema({
@@ -87,12 +106,21 @@ const CaseSchema = new mongoose.Schema({
         type: String, 
         trim: true 
     },
+    initial_status: {
+        type: String,
+        enum: INITIAL_STATUS_OPTIONS,
+        default: 'Under Treatment',
+        index: true
+    },
     status: { 
         type: String, 
         required: [true, 'Case status is required'],
         enum: STATUS_OPTIONS,
         default: 'Under Treatment',
         index: true 
+    },
+    final_status_date: {
+        type: String
     },
     post_time: { 
         type: String,
@@ -124,3 +152,5 @@ CaseSchema.index({ is_archived: 1, post_time: -1 });
 
 module.exports = mongoose.model('Case', CaseSchema);
 module.exports.STATUS_OPTIONS = STATUS_OPTIONS;
+module.exports.INITIAL_STATUS_OPTIONS = INITIAL_STATUS_OPTIONS;
+module.exports.FINAL_STATUS_OPTIONS = FINAL_STATUS_OPTIONS;

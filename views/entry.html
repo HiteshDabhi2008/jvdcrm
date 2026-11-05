@@ -100,6 +100,23 @@
       <div class="entry-card-title">
         <span>👤 Card 1 — Caller Information &amp; Rescue Location</span>
       </div>
+
+      <!-- Case Admission Date & Time (User Input) -->
+      <div class="form-section">Case Admission Date &amp; Time</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="f_case_date">Case Date <span class="req">*</span></label>
+          <input class="form-control" type="date" name="case_date" id="f_case_date" required/>
+          <div class="form-helper">Date when rescue occurred or animal was reported</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f_case_time">Case Time <span class="req">*</span></label>
+          <input class="form-control" type="time" name="case_time" id="f_case_time" required/>
+          <div class="form-helper">Time of rescue call / hospital admission (HH:MM)</div>
+        </div>
+      </div>
+
+      <div class="form-section">Rescue Contact Details</div>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label" for="f_caller_name">Caller Full Name <span class="req">*</span></label>
@@ -220,23 +237,47 @@
       </div>
     </div>
 
-    <!-- ── CARD 6: Case Status ── -->
+    <!-- ── CARD 6: Case Status (Initial at Registration / Final on Update) ── -->
     <div class="entry-card">
       <div class="entry-card-title">
-        <span>🏷️ Card 6 — Current Medical Status</span>
+        <span id="card6Title">🏷️ Card 6 — Initial Medical Status (At Registration)</span>
       </div>
-      <div class="form-group" style="max-width:380px;">
-        <label class="form-label" for="f_status">Case Status <span class="req">*</span></label>
+
+      <!-- Initial Status Badge (Shown when editing an existing case) -->
+      <div id="initialStatusBanner" style="display:none;margin-bottom:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;font-size:0.86rem;color:#166534;">
+        <span>Intake Status Declared at Registration: </span>
+        <strong id="initialStatusText" style="color:#0f5132;">—</strong>
+      </div>
+
+      <div class="form-group" style="max-width:440px;">
+        <label class="form-label" for="f_status"><span id="card6Label">Initial Status</span> <span class="req">*</span></label>
         <select class="form-control" name="status" id="f_status" required>
-          <option value="">Select status…</option>
-          <option value="Under Treatment">Under Treatment (Admitted / Active)</option>
-          <option value="Site Treatment">Site Treatment (Treated on Spot)</option>
+          <option value="">Select Initial Status…</option>
+          <option value="Under Treatment" selected>Under Treatment (Admitted / Active Hospital Care)</option>
+          <option value="Site Treatment">Site Treatment (Treated on Spot at Rescue Site)</option>
           <option value="JVD Treatment">JVD Treatment (Hospital Shelter Care)</option>
-          <option value="Release">Release (Fully Recovered &amp; Released)</option>
-          <option value="Death">Death (Casualty)</option>
-          <option value="Run Away">Run Away (Escaped)</option>
         </select>
-        <div class="form-helper">Current stage in the veterinary care lifecycle</div>
+        <div class="form-helper" id="card6Helper">Declare the initial admission status upon intake</div>
+      </div>
+    </div>
+
+    <!-- ── UPDATE TIMESTAMP & DETAILS (Only shown in Edit / Update Mode) ── -->
+    <div id="updateTimestampWrap" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:18px 20px;margin-bottom:24px;">
+      <div style="font-size:0.92rem;font-weight:700;color:#0f172a;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+        <span>⏱️</span>
+        <span>Update Action Timestamp &amp; Notes (User Input)</span>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="f_update_date">Update Date <span class="req">*</span></label>
+          <input class="form-control" type="date" name="update_date" id="f_update_date"/>
+          <div class="form-helper">Date when this medical edit or status update was performed</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="f_update_time">Update Time <span class="req">*</span></label>
+          <input class="form-control" type="time" name="update_time" id="f_update_time"/>
+          <div class="form-helper">Time of this update action (HH:MM)</div>
+        </div>
       </div>
     </div>
 
@@ -332,6 +373,66 @@ function checkCustomSpecies(){
 // Mode toggle: New Case vs Edit by Reg No
 let currentMode = 'new';
 
+function renderStatusOptions(mode, selectedValue) {
+  const sel = document.getElementById('f_status');
+  const card6Title = document.getElementById('card6Title');
+  const card6Label = document.getElementById('card6Label');
+  const card6Helper = document.getElementById('card6Helper');
+  const updateWrap = document.getElementById('updateTimestampWrap');
+  const initBanner = document.getElementById('initialStatusBanner');
+  if (!sel) return;
+
+  if (mode === 'new') {
+    if (card6Title) card6Title.textContent = '🏷️ Card 6 — Initial Medical Status (At Registration)';
+    if (card6Label) card6Label.textContent = 'Initial Status';
+    if (card6Helper) card6Helper.textContent = 'Declare initial clinical status upon intake';
+    if (updateWrap) updateWrap.style.display = 'none';
+    if (initBanner) initBanner.style.display = 'none';
+
+    sel.innerHTML = `
+      <option value="">Select Initial Status…</option>
+      <option value="Under Treatment" ${(!selectedValue || selectedValue === 'Under Treatment') ? 'selected' : ''}>Under Treatment (Active Hospital Care)</option>
+      <option value="Site Treatment" ${selectedValue === 'Site Treatment' ? 'selected' : ''}>Site Treatment (Treated on Spot at Rescue Site)</option>
+      <option value="JVD Treatment" ${selectedValue === 'JVD Treatment' ? 'selected' : ''}>JVD Treatment (Hospital Shelter Ward)</option>
+    `;
+  } else {
+    // Edit mode
+    if (card6Title) card6Title.textContent = '🏷️ Card 6 — Current / Final Case Status';
+    if (card6Label) card6Label.textContent = 'Current / Final Status';
+    if (card6Helper) card6Helper.textContent = 'Update to ongoing treatment or declare last/final status (Death, Runaway, Release, Adopt)';
+    if (updateWrap) updateWrap.style.display = 'block';
+
+    sel.innerHTML = `
+      <option value="">Select Status…</option>
+      <optgroup label="Ongoing Clinical Treatment">
+        <option value="Under Treatment" ${selectedValue === 'Under Treatment' ? 'selected' : ''}>Under Treatment (Active Hospital Care)</option>
+        <option value="Site Treatment" ${selectedValue === 'Site Treatment' ? 'selected' : ''}>Site Treatment (Treated on Spot at Rescue Site)</option>
+        <option value="JVD Treatment" ${selectedValue === 'JVD Treatment' ? 'selected' : ''}>JVD Treatment (Hospital Shelter Ward)</option>
+      </optgroup>
+      <optgroup label="Last / Final Status (Outcome)">
+        <option value="Release" ${selectedValue === 'Release' ? 'selected' : ''}>Release (Healed &amp; Released)</option>
+        <option value="Adopt" ${selectedValue === 'Adopt' ? 'selected' : ''}>Adopt (Adopted / Re-homed)</option>
+        <option value="Death" ${selectedValue === 'Death' ? 'selected' : ''}>Death (Casualty / Fatal)</option>
+        <option value="Runaway" ${(selectedValue === 'Runaway' || selectedValue === 'Run Away') ? 'selected' : ''}>Runaway (Escaped)</option>
+      </optgroup>
+    `;
+  }
+}
+
+function setNowDateTime(dateInputId, timeInputId) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  
+  const dateEl = document.getElementById(dateInputId);
+  const timeEl = document.getElementById(timeInputId);
+  if (dateEl) dateEl.value = `${year}-${month}-${day}`;
+  if (timeEl) timeEl.value = `${hours}:${minutes}`;
+}
+
 function setMode(mode){
   currentMode = mode;
   const lookup    = document.getElementById('editLookup');
@@ -350,7 +451,9 @@ function setMode(mode){
     form.action       = "{{ url_for('entry_save') if url_for is defined else '/entry/save' }}";
     submitBtn.textContent = '💾 Save Animal Case';
     label.textContent = 'New Case (Generated automatically on save)';
-    clearForm();
+    clearForm(true);
+    renderStatusOptions('new', 'Under Treatment');
+    setNowDateTime('f_case_date', 'f_case_time');
   } else {
     lookup.classList.remove('hidden');
     badge.style.display = 'none';
@@ -358,6 +461,8 @@ function setMode(mode){
     btnEdit.className = 'btn btn-primary';
     form.action       = "{{ url_for('entry_update') if url_for is defined else '/entry/update' }}";
     submitBtn.textContent = '💾 Update Animal Case';
+    renderStatusOptions('edit');
+    setNowDateTime('f_update_date', 'f_update_time');
     document.getElementById('lookupRegNo').focus();
   }
 }
@@ -393,7 +498,26 @@ function loadCase(){
         document.getElementById('f_discrimination').value = c.discrimination || '';
         document.getElementById('f_treatment').value      = c.treatment || '';
         document.getElementById('f_contribution').value   = c.contribution || '';
-        document.getElementById('f_status').value         = c.status || '';
+        
+        // Populate Case Date & Time (Card 1)
+        if (c.post_time) {
+          const parts = c.post_time.replace('T', ' ').split(' ');
+          if (parts[0]) document.getElementById('f_case_date').value = parts[0];
+          if (parts[1]) document.getElementById('f_case_time').value = parts[1].slice(0, 5);
+        }
+
+        // Set update action timestamp to current time for user review
+        setNowDateTime('f_update_date', 'f_update_time');
+
+        // Show Initial Status banner if available
+        const initText = document.getElementById('initialStatusText');
+        const initBanner = document.getElementById('initialStatusBanner');
+        if (initText && initBanner) {
+          initText.textContent = c.initial_status || c.status || 'Under Treatment';
+          initBanner.style.display = 'block';
+        }
+
+        renderStatusOptions('edit', c.status || '');
         document.getElementById('hiddenRegNo').value      = c.reg_no;
 
         document.getElementById('regBadgeWrap').style.display = '';
@@ -425,13 +549,23 @@ function clearForm(force = false){
   document.getElementById('f_animal_type').value = '';
   document.getElementById('f_species').innerHTML = '<option value="">Select animal type first…</option>';
   document.getElementById('f_sex').value    = '';
-  document.getElementById('f_status').value = '';
   document.getElementById('hiddenRegNo').value = '';
   document.getElementById('lookupMsg').textContent = '';
+  
+  setNowDateTime('f_case_date', 'f_case_time');
+  if (currentMode === 'new') {
+    renderStatusOptions('new', 'Under Treatment');
+  } else {
+    setNowDateTime('f_update_date', 'f_update_time');
+    renderStatusOptions('edit', '');
+  }
 }
 
 // Auto-load case if ?reg_no= is present in URL, attach listeners, and prevent double submission
 document.addEventListener('DOMContentLoaded', () => {
+  setNowDateTime('f_case_date', 'f_case_time');
+  renderStatusOptions('new', 'Under Treatment');
+
   const animalType = document.getElementById('f_animal_type');
   if (animalType) {
     animalType.addEventListener('change', () => updateSpeciesDropdown());
