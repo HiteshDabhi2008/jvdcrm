@@ -145,31 +145,50 @@
             <input class="form-control" name="state" id="f_state" value="Gujarat" />
           </div>
         </div>
-      </div>
 
-      <!-- Case Admission Date & Time (User Input) -->
-      <div class="form-section">Case Admission Date &amp; Time</div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label" for="f_case_date">Case Date <span class="req">*</span></label>
-          <input class="form-control" type="date" name="case_date" id="f_case_date" required/>
-          <div class="form-helper">Date when rescue occurred or animal was reported</div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="f_case_time">Case Time <span class="req">*</span></label>
-          <input class="form-control" type="time" name="case_time" id="f_case_time" required/>
-          <div class="form-helper">Time of rescue call / hospital admission (HH:MM)</div>
-        </div>
-      </div>
-
-      <div class="form-section">Rescue Contact Details</div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label" for="f_caller_name">Caller Full Name <span class="req">*</span></label>
-          <input class="form-control" name="caller_name" id="f_caller_name" placeholder="Enter caller's full name" required/>
-          <div class="form-helper">Person reporting the injured or sick animal</div>
-        </div>
+        <!-- Case Admission Date & Time (Inside Card 1) -->
+        <div class="form-section">Case Admission Date &amp; Time</div>
         <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="f_case_date">Case Date <span class="req">*</span></label>
+            <input class="form-control" type="date" name="case_date" id="f_case_date" required/>
+            <div class="form-helper">Date when rescue occurred or animal was reported</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="f_case_hour">Case Time <span class="req">*</span></label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="form-control" name="case_hour" id="f_case_hour" style="flex:1;" required>
+                <option value="">HH</option>
+                <option value="01">01</option><option value="02">02</option><option value="03">03</option>
+                <option value="04">04</option><option value="05">05</option><option value="06">06</option>
+                <option value="07">07</option><option value="08">08</option><option value="09">09</option>
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+              <span style="font-weight:700;font-size:1.1rem;color:var(--text-600);">:</span>
+              <select class="form-control" name="case_minute" id="f_case_minute" style="flex:1;" required>
+                <option value="">MM</option>
+                <option value="00">00</option><option value="05">05</option><option value="10">10</option>
+                <option value="15">15</option><option value="20">20</option><option value="25">25</option>
+                <option value="30">30</option><option value="35">35</option><option value="40">40</option>
+                <option value="45">45</option><option value="50">50</option><option value="55">55</option>
+              </select>
+              <select class="form-control" name="case_ampm" id="f_case_ampm" style="flex:1;" required>
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            <input type="hidden" name="case_time" id="f_case_time"/>
+            <div class="form-helper">Time of rescue call / hospital admission (12-hour AM/PM format)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CARD 2: Animal Classification ── -->
+      <div class="entry-card">
+        <div class="entry-card-title">
+          <span>🐾 Card 2 — Animal Classification &amp; Species</span>
+        </div>
+        <div class="form-row-3">
           <div class="form-group">
             <label class="form-label" for="f_animal_type">Animal Classification <span class="req">*</span></label>
             <select class="form-control" name="animal_type" id="f_animal_type" required>
@@ -186,21 +205,22 @@
             </select>
             <div class="form-helper">Identified species of the animal or bird</div>
           </div>
-          <div class="form-group" id="customSpeciesWrap" style="display:none;">
-            <label class="form-label" for="f_custom_species">Custom / Other Species <span class="req">*</span></label>
-            <input class="form-control" type="text" id="f_custom_species"
-              placeholder="Enter species name (e.g. Camel, Falcon, Calf)" />
-            <div class="form-helper">Specify the exact animal or bird species</div>
+          <div class="form-group">
+            <label class="form-label" for="f_sex">Animal Gender / Sex <span class="req">*</span></label>
+            <select class="form-control" name="sex" id="f_sex" required>
+              <option value="">Select Gender…</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Unknown">Unknown / Not Determined</option>
+            </select>
+            <div class="form-helper">Recorded gender if identifiable</div>
           </div>
         </div>
-        <div class="form-group" style="max-width:280px;">
-          <label class="form-label" for="f_sex">Animal Gender / Sex <span class="req">*</span></label>
-          <select class="form-control" name="sex" id="f_sex" required>
-            <option value="">Select Gender…</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Unknown">Unknown / Not Determined</option>
-          </select>
+        <div class="form-group" id="customSpeciesWrap" style="display:none;margin-top:10px;">
+          <label class="form-label" for="f_custom_species">Custom / Other Species <span class="req">*</span></label>
+          <input class="form-control" type="text" id="f_custom_species"
+            placeholder="Enter species name (e.g. Camel, Falcon, Calf)" />
+          <div class="form-helper">Specify the exact animal or bird species</div>
         </div>
       </div>
 
@@ -250,27 +270,52 @@
         </div>
       </div>
 
-      <!-- ── CARD 6: Case Status ── -->
+      <!-- ── CARD 6: Case Status (Initial at Registration / Final on Update) ── -->
       <div class="entry-card">
         <div class="entry-card-title">
-          <span>🏷️ Card 6 — Current Medical Status</span>
+          <span id="card6Title">🏷️ Card 6 — Initial Medical Status (At Registration)</span>
         </div>
-        <div class="form-group" style="max-width:380px;">
-          <label class="form-label" for="f_status">Case Status <span class="req">*</span></label>
-          <select class="form-control" name="status" id="f_status" required>
-            <option value="">Select status…</option>
-            <option value="Under Treatment">Under Treatment (Admitted / Active)</option>
-            <option value="Site Treatment">Site Treatment (Treated on Spot)</option>
-            <option value="JVD Treatment">JVD Treatment (Hospital Shelter Care)</option>
-            <option value="Release">Release (Fully Recovered &amp; Released)</option>
-            <option value="Death">Death (Casualty)</option>
-            <option value="Run Away">Run Away (Escaped)</option>
-          </select>
-          <div class="form-helper">Current stage in the veterinary care lifecycle</div>
+
+        <!-- Initial Status Badge (Shown when editing an existing case) -->
+        <div id="initialStatusBanner" style="display:none;margin-bottom:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;font-size:0.86rem;color:#166534;">
+          <span>Intake Status Declared at Registration: </span>
+          <strong id="initialStatusText" style="color:#0f5132;">—</strong>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="f_status"><span id="card6Label">Initial Status</span> <span class="req">*</span></label>
+            <select class="form-control" name="status" id="f_status" required>
+              <option value="">Select Initial Status…</option>
+              <option value="Under Treatment" selected>Under Treatment (Admitted / Active Hospital Care)</option>
+              <option value="Site Treatment">Site Treatment (Treated on Spot at Rescue Site)</option>
+              <option value="JVD Treatment">JVD Treatment (Hospital Shelter Care)</option>
+            </select>
+            <div class="form-helper" id="card6Helper">Declare the initial admission status upon intake</div>
+          </div>
         </div>
       </div>
 
-      <!-- ── FORM ACTIONS BAR ── -->
+      <!-- ── UPDATE TIMESTAMP & DETAILS (Only shown in Edit / Update Mode) ── -->
+      <div id="updateTimestampWrap" class="entry-card" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;">
+        <div class="entry-card-title">
+          <span>⏱️ Update Action Timestamp &amp; Notes (User Input)</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="f_update_date">Update Date <span class="req">*</span></label>
+            <input class="form-control" type="date" name="update_date" id="f_update_date"/>
+            <div class="form-helper">Date when this medical edit or status update was performed</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="f_update_time">Update Time <span class="req">*</span></label>
+            <input class="form-control" type="time" name="update_time" id="f_update_time"/>
+            <div class="form-helper">Time of this update action (HH:MM)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FORM ACTIONS BAR (Fixed at bottom of Card 6) ── -->
       <div class="entry-actions-bar">
         <button class="btn btn-primary btn-lg" type="submit" id="submitBtn">💾 Save Animal Case</button>
         <button class="btn btn-ghost btn-lg" type="button" onclick="clearForm()">🗑 Clear Form</button>
@@ -279,50 +324,6 @@
       </div>
 
     </form>
-
-    <!-- ── CARD 6: Case Status (Initial at Registration / Final on Update) ── -->
-    <div class="entry-card">
-      <div class="entry-card-title">
-        <span id="card6Title">🏷️ Card 6 — Initial Medical Status (At Registration)</span>
-      </div>
-
-      <!-- Initial Status Badge (Shown when editing an existing case) -->
-      <div id="initialStatusBanner" style="display:none;margin-bottom:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;font-size:0.86rem;color:#166534;">
-        <span>Intake Status Declared at Registration: </span>
-        <strong id="initialStatusText" style="color:#0f5132;">—</strong>
-      </div>
-
-      <div class="form-group" style="max-width:440px;">
-        <label class="form-label" for="f_status"><span id="card6Label">Initial Status</span> <span class="req">*</span></label>
-        <select class="form-control" name="status" id="f_status" required>
-          <option value="">Select Initial Status…</option>
-          <option value="Under Treatment" selected>Under Treatment (Admitted / Active Hospital Care)</option>
-          <option value="Site Treatment">Site Treatment (Treated on Spot at Rescue Site)</option>
-          <option value="JVD Treatment">JVD Treatment (Hospital Shelter Care)</option>
-        </select>
-        <div class="form-helper" id="card6Helper">Declare the initial admission status upon intake</div>
-      </div>
-    </div>
-
-    <!-- ── UPDATE TIMESTAMP & DETAILS (Only shown in Edit / Update Mode) ── -->
-    <div id="updateTimestampWrap" style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:18px 20px;margin-bottom:24px;">
-      <div style="font-size:0.92rem;font-weight:700;color:#0f172a;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
-        <span>⏱️</span>
-        <span>Update Action Timestamp &amp; Notes (User Input)</span>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label" for="f_update_date">Update Date <span class="req">*</span></label>
-          <input class="form-control" type="date" name="update_date" id="f_update_date"/>
-          <div class="form-helper">Date when this medical edit or status update was performed</div>
-        </div>
-        <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label" for="f_update_time">Update Time <span class="req">*</span></label>
-          <input class="form-control" type="time" name="update_time" id="f_update_time"/>
-          <div class="form-helper">Time of this update action (HH:MM)</div>
-        </div>
-      </div>
-    </div>
 
   <!-- ════ STATUS BAR (Unified across all pages) ════ -->
   <footer class="status-bar">
@@ -456,13 +457,55 @@ function setNowDateTime(dateInputId, timeInputId) {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
   
   const dateEl = document.getElementById(dateInputId);
-  const timeEl = document.getElementById(timeInputId);
   if (dateEl) dateEl.value = `${year}-${month}-${day}`;
-  if (timeEl) timeEl.value = `${hours}:${minutes}`;
+
+  if (timeInputId === 'f_case_time') {
+    // Set AM/PM selects for case time
+    let hours24 = now.getHours();
+    let minutes = now.getMinutes();
+    let ampm = hours24 >= 12 ? 'PM' : 'AM';
+    let hours12 = hours24 % 12;
+    if (hours12 === 0) hours12 = 12;
+    // Round minutes to nearest 5
+    minutes = Math.round(minutes / 5) * 5;
+    if (minutes === 60) { minutes = 0; hours12++; if (hours12 > 12) { hours12 = 1; ampm = ampm === 'AM' ? 'PM' : 'AM'; } }
+    
+    const hourEl = document.getElementById('f_case_hour');
+    const minEl = document.getElementById('f_case_minute');
+    const ampmEl = document.getElementById('f_case_ampm');
+    if (hourEl) hourEl.value = String(hours12).padStart(2, '0');
+    if (minEl) minEl.value = String(minutes).padStart(2, '0');
+    if (ampmEl) ampmEl.value = ampm;
+    // Also set the hidden field
+    updateHiddenCaseTime();
+  } else {
+    // For update_time, keep using type="time" input
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const timeEl = document.getElementById(timeInputId);
+    if (timeEl) timeEl.value = `${hours}:${minutes}`;
+  }
+}
+
+// Convert 12-hour AM/PM to 24-hour hidden input for form submission
+function updateHiddenCaseTime() {
+  const hourEl = document.getElementById('f_case_hour');
+  const minEl = document.getElementById('f_case_minute');
+  const ampmEl = document.getElementById('f_case_ampm');
+  const hiddenEl = document.getElementById('f_case_time');
+  if (!hourEl || !minEl || !ampmEl || !hiddenEl) return;
+  
+  let h = parseInt(hourEl.value, 10);
+  const m = minEl.value || '00';
+  const ap = ampmEl.value;
+  if (isNaN(h)) { hiddenEl.value = ''; return; }
+  
+  if (ap === 'PM' && h !== 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+  
+  hiddenEl.value = `${String(h).padStart(2, '0')}:${m}`;
 }
 
     function setMode(mode) {
@@ -531,11 +574,28 @@ function loadCase(){
         document.getElementById('f_treatment').value      = c.treatment || '';
         document.getElementById('f_contribution').value   = c.contribution || '';
         
-        // Populate Case Date & Time (Card 1)
+        // Populate Case Date & Time (Card 1) with AM/PM
         if (c.post_time) {
           const parts = c.post_time.replace('T', ' ').split(' ');
           if (parts[0]) document.getElementById('f_case_date').value = parts[0];
-          if (parts[1]) document.getElementById('f_case_time').value = parts[1].slice(0, 5);
+          if (parts[1]) {
+            const timeParts = parts[1].slice(0, 5).split(':');
+            let h = parseInt(timeParts[0], 10);
+            let m = parseInt(timeParts[1], 10);
+            let ampm = h >= 12 ? 'PM' : 'AM';
+            let h12 = h % 12;
+            if (h12 === 0) h12 = 12;
+            // Round minutes to nearest 5
+            m = Math.round(m / 5) * 5;
+            if (m === 60) { m = 0; h12++; if (h12 > 12) { h12 = 1; ampm = ampm === 'AM' ? 'PM' : 'AM'; } }
+            const hourEl = document.getElementById('f_case_hour');
+            const minEl = document.getElementById('f_case_minute');
+            const ampmEl = document.getElementById('f_case_ampm');
+            if (hourEl) hourEl.value = String(h12).padStart(2, '0');
+            if (minEl) minEl.value = String(m).padStart(2, '0');
+            if (ampmEl) ampmEl.value = ampm;
+            updateHiddenCaseTime();
+          }
         }
 
         // Set update action timestamp to current time for user review
@@ -596,10 +656,21 @@ function clearForm(force = false) {
   }
 }
 
+// Also update hidden case_time before submit
+function prepareCaseTimeBeforeSubmit() {
+  updateHiddenCaseTime();
+}
+
 // Auto-load case if ?reg_no= is present in URL, attach listeners, and prevent double submission
 document.addEventListener('DOMContentLoaded', () => {
   setNowDateTime('f_case_date', 'f_case_time');
   renderStatusOptions('new', 'Under Treatment');
+
+  // Attach AM/PM time change listeners to update hidden field
+  ['f_case_hour', 'f_case_minute', 'f_case_ampm'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', updateHiddenCaseTime);
+  });
 
   const animalType = document.getElementById('f_animal_type');
   if (animalType) {
@@ -626,6 +697,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const caseForm = document.getElementById('caseForm');
   if (caseForm) {
     caseForm.addEventListener('submit', (e) => {
+      // Update hidden case_time from AM/PM selects before submission
+      updateHiddenCaseTime();
       const sel = document.getElementById('f_species');
       const customInput = document.getElementById('f_custom_species');
       if (sel && sel.value === 'Other' && customInput && customInput.value.trim()) {

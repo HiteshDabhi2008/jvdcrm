@@ -24,7 +24,10 @@ async function createCase(req, res, next) {
             contribution,
             status,
             case_date,
-            case_time
+            case_time,
+            case_hour,
+            case_minute,
+            case_ampm
         } = req.body;
 
         // Validation
@@ -44,6 +47,13 @@ async function createCase(req, res, next) {
         if (case_date && case_date.trim()) {
             const cleanDate = case_date.trim();
             let cleanTime = (case_time || '').trim();
+            // Fallback: parse from 12-hour AM/PM if case_time was not set
+            if (!cleanTime && case_hour && case_minute && case_ampm) {
+                let h = parseInt(case_hour, 10);
+                if (case_ampm === 'PM' && h !== 12) h += 12;
+                if (case_ampm === 'AM' && h === 12) h = 0;
+                cleanTime = `${String(h).padStart(2, '0')}:${case_minute}`;
+            }
             if (!cleanTime) cleanTime = new Date().toTimeString().slice(0, 5);
             if (cleanTime.length === 5) cleanTime += ':00';
             postTime = `${cleanDate} ${cleanTime}`;
@@ -144,6 +154,9 @@ async function updateCase(req, res, next) {
             status,
             case_date,
             case_time,
+            case_hour,
+            case_minute,
+            case_ampm,
             update_date,
             update_time
         } = req.body;
@@ -166,6 +179,12 @@ async function updateCase(req, res, next) {
         if (case_date && case_date.trim()) {
             const cleanCDate = case_date.trim();
             let cleanCTime = (case_time || '').trim();
+            if (!cleanCTime && case_hour && case_minute && case_ampm) {
+                let h = parseInt(case_hour, 10);
+                if (case_ampm === 'PM' && h !== 12) h += 12;
+                if (case_ampm === 'AM' && h === 12) h = 0;
+                cleanCTime = `${String(h).padStart(2, '0')}:${case_minute}`;
+            }
             if (!cleanCTime) cleanCTime = '00:00';
             if (cleanCTime.length === 5) cleanCTime += ':00';
             existing.post_time = `${cleanCDate} ${cleanCTime}`;

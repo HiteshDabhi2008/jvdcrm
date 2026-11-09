@@ -275,55 +275,6 @@
     </div>
   </div>
 
-  <!-- ════ QUICK STATUS UPDATE MODAL ════ -->
-  <div class="modal-backdrop" id="quickStatusModal">
-    <div class="modal-box" style="max-width:440px;">
-      <div class="modal-header">
-        <h3 id="quickStatusTitle">Update Case Status</h3>
-        <button class="modal-close" onclick="closeQuickStatusModal()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size:0.9rem;color:var(--text-600);margin-bottom:14px;">
-          Case: <strong id="quickModalRegNo">—</strong>
-        </p>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="quickModalStatus">New Clinical Status</label>
-          <select class="form-control" id="quickModalStatus">
-            <optgroup label="Ongoing Treatment">
-              <option value="Under Treatment">Under Treatment</option>
-              <option value="Site Treatment">Site Treatment</option>
-              <option value="JVD Treatment">JVD Treatment</option>
-            </optgroup>
-            <optgroup label="Final Resolution">
-              <option value="Release">Release</option>
-              <option value="Adopt">Adopt</option>
-              <option value="Death">Death</option>
-              <option value="Run Away">Run Away</option>
-            </optgroup>
-          </select>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label" for="quickModalDate">Update Date</label>
-            <input class="form-control" type="date" id="quickModalDate" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="quickModalTime">Update Time</label>
-            <input class="form-control" type="time" id="quickModalTime" />
-          </div>
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="quickModalNotes">Status Notes (Optional)</label>
-          <input class="form-control" type="text" id="quickModalNotes" placeholder="Reason, condition, or observation..." />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-ghost" onclick="closeQuickStatusModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="submitQuickStatusUpdate()">💾 Save Status Update</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ════ STATUS BAR ════ -->
   <footer class="status-bar">
     <div class="sb-item">📧 info@edufunfoundation.in</div>
@@ -487,19 +438,7 @@
       <td>${escapeHtml(r.species)}</td>
       <td>${escapeHtml(r.sex || '–')}</td>
       <td>
-        <div style="display:flex;align-items:center;gap:6px;">
-          ${getStatusBadge(r.status)}
-          <select onchange="openQuickStatusModal('${r.reg_no}', this.value); this.value='';" style="font-size:0.75rem;padding:2px 4px;border:1px solid var(--border);border-radius:4px;" title="Quick Status Update">
-            <option value="" disabled selected>Change</option>
-            <option value="Under Treatment">Under Treatment</option>
-            <option value="Site Treatment">Site Treatment</option>
-            <option value="JVD Treatment">JVD Treatment</option>
-            <option value="Release">Release</option>
-            <option value="Adopt">Adopt</option>
-            <option value="Death">Death</option>
-            <option value="Run Away">Run Away</option>
-          </select>
-        </div>
+        ${getStatusBadge(r.status)}
       </td>
       <td style="white-space:nowrap;font-size:.82rem;color:var(--text-500);">
         ${r.post_time ? r.post_time.slice(0, 10) : '–'}
@@ -535,59 +474,6 @@
       document.getElementById('filterSpecies').innerHTML = '<option value="">All Species</option>';
       document.getElementById('filterStatus').value = '';
       fetchRecords(1);
-    }
-
-    // Quick Status Update Modal helpers
-    function openQuickStatusModal(regNo, newStatus) {
-      if (!newStatus) return;
-      document.getElementById('quickModalRegNo').textContent = regNo;
-      document.getElementById('quickModalStatus').value = newStatus;
-
-      const now = new Date();
-      const yr = now.getFullYear();
-      const mo = String(now.getMonth() + 1).padStart(2, '0');
-      const da = String(now.getDate()).padStart(2, '0');
-      const hr = String(now.getHours()).padStart(2, '0');
-      const mi = String(now.getMinutes()).padStart(2, '0');
-
-      document.getElementById('quickModalDate').value = `${yr}-${mo}-${da}`;
-      document.getElementById('quickModalTime').value = `${hr}:${mi}`;
-      document.getElementById('quickModalNotes').value = '';
-      document.getElementById('quickStatusModal').classList.add('active');
-    }
-
-    function closeQuickStatusModal() {
-      document.getElementById('quickStatusModal').classList.remove('active');
-    }
-
-    function submitQuickStatusUpdate() {
-      const regNo = document.getElementById('quickModalRegNo').textContent;
-      const status = document.getElementById('quickModalStatus').value;
-      const date = document.getElementById('quickModalDate').value;
-      const time = document.getElementById('quickModalTime').value;
-      const notes = document.getElementById('quickModalNotes').value;
-      if (!regNo || !status) return;
-
-      fetch(`/api/cases/${encodeURIComponent(regNo)}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status,
-          update_date: date,
-          update_time: time,
-          notes
-        })
-      })
-        .then(r => r.json())
-        .then(data => {
-          if (data.success) {
-            closeQuickStatusModal();
-            fetchRecords(currentPage);
-          } else {
-            alert('Error updating status: ' + (data.error || 'Unknown error'));
-          }
-        })
-        .catch(() => alert('Network error updating case status.'));
     }
 
     // Case Details Modal
