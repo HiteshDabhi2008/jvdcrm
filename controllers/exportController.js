@@ -30,7 +30,10 @@ function buildFilterFromQuery(query) {
         filter.species = new RegExp(`^${sanitizeString(species.trim())}$`, 'i');
     }
     if (status && status.trim()) {
-        filter.status = status.trim();
+        const cleanSt = status.trim();
+        filter.status = (cleanSt === 'Run Away' || cleanSt === 'Runaway')
+            ? { $in: ['Run Away', 'Runaway'] }
+            : cleanSt;
     }
 
     if (from_date || to_date) {

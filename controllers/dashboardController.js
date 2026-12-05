@@ -26,9 +26,7 @@ async function getDashboardStatsApi(req, res) {
                 matchActive.post_time.$gte = from_date.trim();
             }
             if (to_date && to_date.trim()) {
-                const d = new Date(to_date.trim());
-                d.setDate(d.getDate() + 1);
-                const nextDay = d.toISOString().slice(0, 10);
+                const nextDay = new Date(new Date(to_date.trim()).getTime() + 86400000).toISOString().slice(0, 10);
                 matchActive.post_time.$lt = nextDay;
             }
         }

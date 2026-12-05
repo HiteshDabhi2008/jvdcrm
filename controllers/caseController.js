@@ -5,6 +5,24 @@ const { recordAudit } = require('../services/auditService');
 const { sanitizeString } = require('../middleware/security');
 const { parseContributionAmount, formatCurrencyINR } = require('../services/contributionService');
 
+/**
+ * Converts 12-hour AM/PM dropdown values or an explicit 24-hour time string into HH:MM:SS.
+ */
+function resolveTime24h(explicitTime, hour12, minute, ampm, fallbackTime) {
+    let cleanTime = (explicitTime || '').trim();
+    if (hour12 && minute && ampm) {
+        let h = parseInt(hour12, 10);
+        if (!isNaN(h)) {
+            if (ampm === 'PM' && h !== 12) h += 12;
+            if (ampm === 'AM' && h === 12) h = 0;
+            cleanTime = `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        }
+    }
+    if (!cleanTime) cleanTime = fallbackTime;
+    if (cleanTime.length === 5) cleanTime += ':00';
+    return cleanTime;
+}
+
 // Create New Case
 async function createCase(req, res, next) {
     try {
@@ -46,16 +64,7 @@ async function createCase(req, res, next) {
         let postTime = '';
         if (case_date && case_date.trim()) {
             const cleanDate = case_date.trim();
-            let cleanTime = (case_time || '').trim();
-            // Fallback: parse from 12-hour AM/PM if case_time was not set
-            if (!cleanTime && case_hour && case_minute && case_ampm) {
-                let h = parseInt(case_hour, 10);
-                if (case_ampm === 'PM' && h !== 12) h += 12;
-                if (case_ampm === 'AM' && h === 12) h = 0;
-                cleanTime = `${String(h).padStart(2, '0')}:${case_minute}`;
-            }
-            if (!cleanTime) cleanTime = new Date().toTimeString().slice(0, 5);
-            if (cleanTime.length === 5) cleanTime += ':00';
+            const cleanTime = resolveTime24h(case_time, case_hour, case_minute, case_ampm, new Date().toTimeString().slice(0, 5));
             postTime = `${cleanDate} ${cleanTime}`;
         } else {
             postTime = new Date().toISOString().replace('T', ' ').substring(0, 19);
@@ -158,7 +167,10 @@ async function updateCase(req, res, next) {
             case_minute,
             case_ampm,
             update_date,
-            update_time
+            update_time,
+            update_hour,
+            update_minute,
+            update_ampm
         } = req.body;
 
         if (caller_name) existing.caller_name = caller_name.trim();
@@ -178,25 +190,15 @@ async function updateCase(req, res, next) {
         // Update case admission date & time if user modified it in Card 1
         if (case_date && case_date.trim()) {
             const cleanCDate = case_date.trim();
-            let cleanCTime = (case_time || '').trim();
-            if (!cleanCTime && case_hour && case_minute && case_ampm) {
-                let h = parseInt(case_hour, 10);
-                if (case_ampm === 'PM' && h !== 12) h += 12;
-                if (case_ampm === 'AM' && h === 12) h = 0;
-                cleanCTime = `${String(h).padStart(2, '0')}:${case_minute}`;
-            }
-            if (!cleanCTime) cleanCTime = '00:00';
-            if (cleanCTime.length === 5) cleanCTime += ':00';
+            const cleanCTime = resolveTime24h(case_time, case_hour, case_minute, case_ampm, '00:00');
             existing.post_time = `${cleanCDate} ${cleanCTime}`;
         }
 
-        // User input date and time for this update action
+        // User input date and time for this update action (supports 12-hour AM/PM)
         let userUpdateTimestamp = '';
         if (update_date && update_date.trim()) {
             const cleanUDate = update_date.trim();
-            let cleanUTime = (update_time || '').trim();
-            if (!cleanUTime) cleanUTime = new Date().toTimeString().slice(0, 5);
-            if (cleanUTime.length === 5) cleanUTime += ':00';
+            const cleanUTime = resolveTime24h(update_time, update_hour, update_minute, update_ampm, new Date().toTimeString().slice(0, 5));
             userUpdateTimestamp = `${cleanUDate} ${cleanUTime}`;
         } else {
             userUpdateTimestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
@@ -302,7 +304,10 @@ async function getCasesApi(req, res) {
             filter.species = new RegExp(`^${sanitizeString(species.trim())}$`, 'i');
         }
         if (status && status.trim()) {
-            filter.status = status.trim();
+            const cleanSt = status.trim();
+            filter.status = (cleanSt === 'Run Away' || cleanSt === 'Runaway')
+                ? { $in: ['Run Away', 'Runaway'] }
+                : cleanSt;
         }
 
         // Date range filtering

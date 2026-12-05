@@ -90,10 +90,11 @@ function initPassport() {
                     await user.save();
 
                     await recordAudit({
-                        actor: user,
+                        req: { user, headers: {}, socket: {} },
                         action: 'USER_REGISTRATION',
-                        target: user.email,
-                        details: `Staff member onboarded via Google with initial role "${assignedRole}"`
+                        targetType: 'USER',
+                        targetId: user.email,
+                        details: { role: assignedRole, method: 'Google OAuth' }
                     });
                 } else {
                     user.googleId = profile.id;

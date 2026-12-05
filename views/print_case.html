@@ -47,7 +47,7 @@
         </span>
       </a>
       <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn btn-outline btn-sm"
-        onclick="return confirmLogoutNav(event)">?? Logout</a>
+        onclick="return confirm('Sign out of your JVD CRM session?')">🚪 Logout</a>
       {% endif %}
     </div>
   </nav>
@@ -134,7 +134,7 @@
             <th>Type:</th>
             <td>{{ case.animal_type if case is defined else '' }}</td>
             <th>Contribution:</th>
-            <td>{{ ('₹' + case.contribution) if (case is defined and case.contribution) else 'None' }}</td>
+            <td>{{ case.contribution if (case is defined and case.contribution) else 'None' }}</td>
           </tr>
         </table>
       </div>

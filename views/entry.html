@@ -47,7 +47,7 @@
         </span>
       </a>
       <a href="{{ url_for('logout') if url_for is defined else '/logout' }}" class="btn btn-outline btn-sm"
-        onclick="return confirmLogoutNav(event)">?? Logout</a>
+        onclick="return confirmLogoutNav(event)">🚪 Logout</a>
       {% endif %}
     </div>
   </nav>
@@ -167,10 +167,12 @@
               <span style="font-weight:700;font-size:1.1rem;color:var(--text-600);">:</span>
               <select class="form-control" name="case_minute" id="f_case_minute" style="flex:1;" required>
                 <option value="">MM</option>
-                <option value="00">00</option><option value="05">05</option><option value="10">10</option>
-                <option value="15">15</option><option value="20">20</option><option value="25">25</option>
-                <option value="30">30</option><option value="35">35</option><option value="40">40</option>
-                <option value="45">45</option><option value="50">50</option><option value="55">55</option>
+                <option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option>
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
+                <option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option>
+                <option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option>
+                <option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option>
+                <option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option>
               </select>
               <select class="form-control" name="case_ampm" id="f_case_ampm" style="flex:1;" required>
                 <option value="AM">AM</option>
@@ -308,9 +310,32 @@
             <div class="form-helper">Date when this medical edit or status update was performed</div>
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="f_update_time">Update Time <span class="req">*</span></label>
-            <input class="form-control" type="time" name="update_time" id="f_update_time"/>
-            <div class="form-helper">Time of this update action (HH:MM)</div>
+            <label class="form-label" for="f_update_hour">Update Time <span class="req">*</span></label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="form-control" name="update_hour" id="f_update_hour" style="flex:1;">
+                <option value="">HH</option>
+                <option value="01">01</option><option value="02">02</option><option value="03">03</option>
+                <option value="04">04</option><option value="05">05</option><option value="06">06</option>
+                <option value="07">07</option><option value="08">08</option><option value="09">09</option>
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+              <span style="font-weight:700;font-size:1.1rem;color:var(--text-600);">:</span>
+              <select class="form-control" name="update_minute" id="f_update_minute" style="flex:1;">
+                <option value="">MM</option>
+                <option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option>
+                <option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
+                <option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option>
+                <option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option>
+                <option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option>
+                <option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option>
+              </select>
+              <select class="form-control" name="update_ampm" id="f_update_ampm" style="flex:1;">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            <input type="hidden" name="update_time" id="f_update_time"/>
+            <div class="form-helper">Time of this update action (12-hour AM/PM format)</div>
           </div>
         </div>
       </div>
@@ -415,6 +440,12 @@ function renderStatusOptions(mode, selectedValue) {
   const initBanner = document.getElementById('initialStatusBanner');
   if (!sel) return;
 
+  // Toggle required attribute on update timestamp fields depending on mode
+  ['f_update_date', 'f_update_hour', 'f_update_minute', 'f_update_ampm'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.required = (mode !== 'new');
+  });
+
   if (mode === 'new') {
     if (card6Title) card6Title.textContent = '🏷️ Card 6 — Initial Medical Status (At Registration)';
     if (card6Label) card6Label.textContent = 'Initial Status';
@@ -452,60 +483,51 @@ function renderStatusOptions(mode, selectedValue) {
   }
 }
 
+// Populate 12-hour AM/PM dropdowns for a given prefix ('case' or 'update')
+function set12HourSelects(prefix, hours24, minutes) {
+  const ampm = hours24 >= 12 ? 'PM' : 'AM';
+  let hours12 = hours24 % 12;
+  if (hours12 === 0) hours12 = 12;
+
+  const hourEl = document.getElementById(`f_${prefix}_hour`);
+  const minEl = document.getElementById(`f_${prefix}_minute`);
+  const ampmEl = document.getElementById(`f_${prefix}_ampm`);
+  if (hourEl) hourEl.value = String(hours12).padStart(2, '0');
+  if (minEl) minEl.value = String(minutes).padStart(2, '0');
+  if (ampmEl) ampmEl.value = ampm;
+  updateHiddenTime(prefix);
+}
+
+// Convert 12-hour AM/PM selects to 24-hour hidden input for form submission
+function updateHiddenTime(prefix) {
+  const hourEl = document.getElementById(`f_${prefix}_hour`);
+  const minEl = document.getElementById(`f_${prefix}_minute`);
+  const ampmEl = document.getElementById(`f_${prefix}_ampm`);
+  const hiddenEl = document.getElementById(`f_${prefix}_time`);
+  if (!hourEl || !minEl || !ampmEl || !hiddenEl) return;
+
+  let h = parseInt(hourEl.value, 10);
+  const m = minEl.value || '00';
+  const ap = ampmEl.value;
+  if (isNaN(h)) { hiddenEl.value = ''; return; }
+
+  if (ap === 'PM' && h !== 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+
+  hiddenEl.value = `${String(h).padStart(2, '0')}:${m}`;
+}
+
 function setNowDateTime(dateInputId, timeInputId) {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
-  
+
   const dateEl = document.getElementById(dateInputId);
   if (dateEl) dateEl.value = `${year}-${month}-${day}`;
 
-  if (timeInputId === 'f_case_time') {
-    // Set AM/PM selects for case time
-    let hours24 = now.getHours();
-    let minutes = now.getMinutes();
-    let ampm = hours24 >= 12 ? 'PM' : 'AM';
-    let hours12 = hours24 % 12;
-    if (hours12 === 0) hours12 = 12;
-    // Round minutes to nearest 5
-    minutes = Math.round(minutes / 5) * 5;
-    if (minutes === 60) { minutes = 0; hours12++; if (hours12 > 12) { hours12 = 1; ampm = ampm === 'AM' ? 'PM' : 'AM'; } }
-    
-    const hourEl = document.getElementById('f_case_hour');
-    const minEl = document.getElementById('f_case_minute');
-    const ampmEl = document.getElementById('f_case_ampm');
-    if (hourEl) hourEl.value = String(hours12).padStart(2, '0');
-    if (minEl) minEl.value = String(minutes).padStart(2, '0');
-    if (ampmEl) ampmEl.value = ampm;
-    // Also set the hidden field
-    updateHiddenCaseTime();
-  } else {
-    // For update_time, keep using type="time" input
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const timeEl = document.getElementById(timeInputId);
-    if (timeEl) timeEl.value = `${hours}:${minutes}`;
-  }
-}
-
-// Convert 12-hour AM/PM to 24-hour hidden input for form submission
-function updateHiddenCaseTime() {
-  const hourEl = document.getElementById('f_case_hour');
-  const minEl = document.getElementById('f_case_minute');
-  const ampmEl = document.getElementById('f_case_ampm');
-  const hiddenEl = document.getElementById('f_case_time');
-  if (!hourEl || !minEl || !ampmEl || !hiddenEl) return;
-  
-  let h = parseInt(hourEl.value, 10);
-  const m = minEl.value || '00';
-  const ap = ampmEl.value;
-  if (isNaN(h)) { hiddenEl.value = ''; return; }
-  
-  if (ap === 'PM' && h !== 12) h += 12;
-  if (ap === 'AM' && h === 12) h = 0;
-  
-  hiddenEl.value = `${String(h).padStart(2, '0')}:${m}`;
+  const prefix = timeInputId === 'f_update_time' ? 'update' : 'case';
+  set12HourSelects(prefix, now.getHours(), now.getMinutes());
 }
 
     function setMode(mode) {
@@ -580,21 +602,11 @@ function loadCase(){
           if (parts[0]) document.getElementById('f_case_date').value = parts[0];
           if (parts[1]) {
             const timeParts = parts[1].slice(0, 5).split(':');
-            let h = parseInt(timeParts[0], 10);
-            let m = parseInt(timeParts[1], 10);
-            let ampm = h >= 12 ? 'PM' : 'AM';
-            let h12 = h % 12;
-            if (h12 === 0) h12 = 12;
-            // Round minutes to nearest 5
-            m = Math.round(m / 5) * 5;
-            if (m === 60) { m = 0; h12++; if (h12 > 12) { h12 = 1; ampm = ampm === 'AM' ? 'PM' : 'AM'; } }
-            const hourEl = document.getElementById('f_case_hour');
-            const minEl = document.getElementById('f_case_minute');
-            const ampmEl = document.getElementById('f_case_ampm');
-            if (hourEl) hourEl.value = String(h12).padStart(2, '0');
-            if (minEl) minEl.value = String(m).padStart(2, '0');
-            if (ampmEl) ampmEl.value = ampm;
-            updateHiddenCaseTime();
+            const h = parseInt(timeParts[0], 10);
+            const m = parseInt(timeParts[1], 10);
+            if (!isNaN(h) && !isNaN(m)) {
+              set12HourSelects('case', h, m);
+            }
           }
         }
 
@@ -640,6 +652,7 @@ function clearForm(force = false) {
   });
   document.getElementById('f_animal_type').value = '';
   document.getElementById('f_species').innerHTML = '<option value="">Select animal type first…</option>';
+  checkCustomSpecies();
   document.getElementById('f_sex').value = '';
   document.getElementById('hiddenRegNo').value = '';
   document.getElementById('lookupMsg').textContent = '';
@@ -656,20 +669,17 @@ function clearForm(force = false) {
   }
 }
 
-// Also update hidden case_time before submit
-function prepareCaseTimeBeforeSubmit() {
-  updateHiddenCaseTime();
-}
-
 // Auto-load case if ?reg_no= is present in URL, attach listeners, and prevent double submission
 document.addEventListener('DOMContentLoaded', () => {
   setNowDateTime('f_case_date', 'f_case_time');
   renderStatusOptions('new', 'Under Treatment');
 
-  // Attach AM/PM time change listeners to update hidden field
-  ['f_case_hour', 'f_case_minute', 'f_case_ampm'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', updateHiddenCaseTime);
+  // Attach 12-hour AM/PM time change listeners for both Case Time and Update Time
+  ['case', 'update'].forEach(prefix => {
+    ['hour', 'minute', 'ampm'].forEach(part => {
+      const el = document.getElementById(`f_${prefix}_${part}`);
+      if (el) el.addEventListener('change', () => updateHiddenTime(prefix));
+    });
   });
 
   const animalType = document.getElementById('f_animal_type');
@@ -697,8 +707,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const caseForm = document.getElementById('caseForm');
   if (caseForm) {
     caseForm.addEventListener('submit', (e) => {
-      // Update hidden case_time from AM/PM selects before submission
-      updateHiddenCaseTime();
+      // Update hidden 24h case_time and update_time from 12-hour AM/PM selects before submission
+      updateHiddenTime('case');
+      updateHiddenTime('update');
       const sel = document.getElementById('f_species');
       const customInput = document.getElementById('f_custom_species');
       if (sel && sel.value === 'Other' && customInput && customInput.value.trim()) {
@@ -727,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;">
     <div
       style="background:#fff;border-radius:20px;padding:40px 36px;max-width:400px;width:90%;text-align:center;box-shadow:0 32px 64px rgba(0,0,0,0.3);">
-      <div style="font-size:3rem;margin-bottom:12px;">??</div>
+      <div style="font-size:3rem;margin-bottom:12px;">🚪</div>
       <h2 style="font-size:1.3rem;font-weight:800;color:#0a1f16;margin-bottom:8px;">Sign Out?</h2>
       <p style="font-size:0.9rem;color:#64748b;margin-bottom:28px;line-height:1.5;">You will be signed out of your JVD
         CRM session.<br />Any unsaved changes will be lost.</p>
@@ -751,6 +762,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('logoutOverlay').addEventListener('click', e => { if (e.target === document.getElementById('logoutOverlay')) closeLogoutDialog(); });
     }
   </script>
+
 </body>
 
 </html>
