@@ -1,5 +1,8 @@
 const Case = require('../models/Case');
 const { parseContributionAmount, formatCurrencyINR } = require('../services/contributionService');
+const { sanitizeString, cleanInput } = require('../middleware/security');
+
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Returns comprehensive, real-time database metrics for the Dashboard
@@ -7,26 +10,29 @@ const { parseContributionAmount, formatCurrencyINR } = require('../services/cont
  */
 async function getDashboardStatsApi(req, res) {
     try {
-        const { from_date, to_date, animal_type, species } = req.query;
+        const from_date = cleanInput(req.query.from_date, 10);
+        const to_date = cleanInput(req.query.to_date, 10);
+        const animal_type = cleanInput(req.query.animal_type, 20);
+        const species = cleanInput(req.query.species, 60);
 
         // Build active query filter
         const matchActive = { is_archived: false };
 
-        if (animal_type && animal_type.trim()) {
-            matchActive.animal_type = animal_type.trim();
+        if (animal_type && ['Domestic', 'Wild'].includes(animal_type)) {
+            matchActive.animal_type = animal_type;
         }
 
-        if (species && species.trim()) {
-            matchActive.species = new RegExp(`^${species.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+        if (species) {
+            matchActive.species = new RegExp(`^${sanitizeString(species)}$`, 'i');
         }
 
-        if (from_date || to_date) {
+        if ((from_date && ISO_DATE_REGEX.test(from_date)) || (to_date && ISO_DATE_REGEX.test(to_date))) {
             matchActive.post_time = {};
-            if (from_date && from_date.trim()) {
-                matchActive.post_time.$gte = from_date.trim();
+            if (from_date && ISO_DATE_REGEX.test(from_date)) {
+                matchActive.post_time.$gte = from_date;
             }
-            if (to_date && to_date.trim()) {
-                const nextDay = new Date(new Date(to_date.trim()).getTime() + 86400000).toISOString().slice(0, 10);
+            if (to_date && ISO_DATE_REGEX.test(to_date)) {
+                const nextDay = new Date(new Date(to_date).getTime() + 86400000).toISOString().slice(0, 10);
                 matchActive.post_time.$lt = nextDay;
             }
         }
@@ -124,8 +130,8 @@ async function getDashboardStatsApi(req, res) {
             }
         });
     } catch (err) {
-        console.error('[Dashboard Stats Error]:', err);
-        res.status(500).json({ success: false, error: 'Failed to calculate dashboard statistics: ' + err.message });
+        console.error('[Dashboard Stats Error]:', process.env.NODE_ENV === 'production' ? err.message : err);
+        res.status(500).json({ success: false, error: 'Failed to calculate dashboard statistics.' });
     }
 }
 

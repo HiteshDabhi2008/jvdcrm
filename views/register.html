@@ -103,14 +103,14 @@
         <div class="form-group">
           <label class="form-label" for="password">Password <span class="req">*</span></label>
           <input class="form-control" type="password" id="password" name="password"
-            placeholder="Create a strong password (min 6 characters)" autocomplete="new-password" minlength="6"
+            placeholder="Min 8 characters (uppercase, lowercase, number)" autocomplete="new-password" minlength="8"
             required />
         </div>
 
         <div class="form-group">
           <label class="form-label" for="confirm_password">Confirm Password <span class="req">*</span></label>
           <input class="form-control" type="password" id="confirm_password" name="confirm_password"
-            placeholder="Re-enter your password" autocomplete="new-password" minlength="6" required />
+            placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required />
         </div>
 
         <div id="passwordMismatch"
@@ -224,8 +224,16 @@
         emailInput.focus();
         return;
       }
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(pw.value)) {
+        e.preventDefault();
+        mismatchMsg.textContent = '⛔ Password must be at least 8 characters and include uppercase, lowercase, and a number.';
+        mismatchMsg.style.display = 'block';
+        pw.focus();
+        return;
+      }
       if (pw.value !== cpw.value) {
         e.preventDefault();
+        mismatchMsg.textContent = '⛔ Passwords do not match.';
         mismatchMsg.style.display = 'block';
         cpw.focus();
         return;

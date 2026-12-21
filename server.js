@@ -6,20 +6,43 @@ const session = require('express-session');
 const passport = require('passport');
 const flash = require('connect-flash');
 const cookieParser = require('cookie-parser');
+const crypto = require('crypto');
 const path = require('path');
 
-const { securityHeaders } = require('./middleware/security');
+const { securityHeaders, enforceSameOrigin, sanitizeRequestMiddleware } = require('./middleware/security');
 const { errorHandler } = require('./middleware/errorHandler');
 const { initPassport } = require('./controllers/authController');
 const webRoutes = require('./routes/webRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
-// ── 1. Database Connection ──
-let mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/jvd_crm';
-if (mongoUri.includes('user:password@cluster.mongodb.net')) {
-    console.log('⚠️ Placeholder MongoDB URI detected in .env. Falling back to local MongoDB at mongodb://127.0.0.1:27017/jvd_crm');
+app.disable('x-powered-by');
+if (process.env.TRUST_PROXY === 'true') {
+    app.set('trust proxy', 1);
+}
+
+// Validate session secret (never allow hardcoded weak defaults in production)
+const rawSecret = (process.env.SESSION_SECRET || '').trim();
+const isWeakSecret = !rawSecret || rawSecret.length < 32 || /your_|placeholder|dev_2026|changeme/i.test(rawSecret);
+if (isProduction && isWeakSecret) {
+    console.error('[JVD Security Error] SESSION_SECRET must be at least 32 characters and non-placeholder in production.');
+    process.exit(1);
+}
+const sessionSecret = isWeakSecret ? crypto.randomBytes(48).toString('hex') : rawSecret;
+
+// ── 1. Database Connection & Query Hardening ──
+mongoose.set('sanitizeFilter', true);
+mongoose.set('strictQuery', true);
+
+let mongoUri = (process.env.MONGODB_URI || '').trim();
+if (!mongoUri || mongoUri.includes('user:password@cluster.mongodb.net')) {
+    if (isProduction) {
+        console.error('[JVD Security Error] Valid MONGODB_URI environment variable is required in production.');
+        process.exit(1);
+    }
+    console.log('⚠️ Placeholder or missing MongoDB URI detected. Falling back to local MongoDB.');
     mongoUri = 'mongodb://127.0.0.1:27017/jvd_crm';
 }
 
@@ -35,30 +58,33 @@ mongoose.connection.on('disconnected', () => {
     console.warn('[JVD] ⚠️ MongoDB Disconnected. Retrying...');
 });
 
-mongoose.connect(mongoUri, { dbName: 'jvd_crm' })
+mongoose.connect(mongoUri, { dbName: 'jvd_crm', family: 4 })
     .catch(err => console.error('[JVD] Initial MongoDB Connection Error:', err.message));
 
-// ── 2. Security Headers & Parsers ──
+// ── 2. Security Headers, Origin Enforcement & Parsers ──
 app.use(securityHeaders);
-app.use(cookieParser(process.env.SESSION_SECRET || 'jvd_edufun_dev_2026'));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(express.json({ limit: '10mb' }));
+app.use(enforceSameOrigin);
+app.use(cookieParser(sessionSecret));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(sanitizeRequestMiddleware);
 
-// ── 3. Static Files ──
-app.use('/static', express.static(path.join(__dirname, 'static')));
-app.use(express.static(path.join(__dirname, 'static')));
-app.use(express.static(path.join(__dirname, 'views'), { index: false }));
-app.use(express.static(path.join(__dirname, '.'), { index: false }));
+// ── 3. Static Files (Only public assets in static/; never expose root or views/) ──
+app.use('/static', express.static(path.join(__dirname, 'static'), { dotfiles: 'deny', index: false }));
+app.use(express.static(path.join(__dirname, 'static'), { dotfiles: 'deny', index: false }));
+app.get('/JVD_logo.jpeg', (req, res) => {
+    res.sendFile(path.join(__dirname, 'static', 'JVD_logo.jpeg'));
+});
 
 // ── 4. Session Configuration ──
-const isProduction = process.env.NODE_ENV === 'production';
 app.use(session({
-    secret: process.env.SESSION_SECRET || process.env.FLASK_SECRET_KEY || 'jvd_edufun_dev_2026',
+    name: 'jvd.sid',
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: isProduction,
+        secure: process.env.COOKIE_SECURE === 'true' ? true : 'auto',
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000 // 24 Hours
     }
@@ -73,7 +99,7 @@ app.use(passport.session());
 
 // ── 6. Nunjucks Template Engine Setup ──
 app.set('views', path.join(__dirname, 'views'));
-const env = nunjucks.configure([path.join(__dirname, 'views'), path.join(__dirname, '.')], {
+const env = nunjucks.configure(path.join(__dirname, 'views'), {
     autoescape: true,
     express: app,
     noCache: !isProduction
@@ -180,7 +206,26 @@ app.set('view engine', 'html');
 
 // Template locals & flash messaging
 app.use((req, res, next) => {
-    res.locals.current_user = req.user;
+    if (req.user) {
+        res.locals.current_user = {
+            _id: req.user._id,
+            full_name: req.user.full_name,
+            username: req.user.username,
+            email: req.user.email,
+            phone: req.user.phone,
+            address: req.user.address,
+            department: req.user.department,
+            designation: req.user.designation,
+            role: req.user.role,
+            status: req.user.status,
+            avatar: req.user.avatar,
+            googleId: Boolean(req.user.googleId),
+            last_login: req.user.last_login,
+            has_password: Boolean(req.user.password)
+        };
+    } else {
+        res.locals.current_user = null;
+    }
     res.locals.allowed_domain = process.env.ALLOWED_DOMAIN || 'edufunfoundation.in';
     
     res.locals.get_flashed_messages = function(options) {
@@ -201,6 +246,14 @@ app.use((req, res, next) => {
 // ── 7. Mount Routes ──
 app.use('/api', apiRoutes);
 app.use('/', webRoutes);
+
+// 404 Handler (return clean 404 without path leaks)
+app.use((req, res) => {
+    if ((req.originalUrl || req.path).startsWith('/api/') || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+        return res.status(404).json({ success: false, error: 'Resource not found', code: 'HTTP_404' });
+    }
+    res.status(404).type('text/plain').send('404 - Not Found');
+});
 
 // ── 8. Error Handling ──
 app.use(errorHandler);

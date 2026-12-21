@@ -265,12 +265,12 @@
             <td style="font-size:0.82rem;color:var(--text-500);">${authType}</td>
             <td style="text-align:center;white-space:nowrap;">
               ${isInfoHead ? '<span style="font-size:0.82rem;font-weight:700;color:var(--amber-700);background:var(--amber-50);padding:4px 8px;border-radius:4px;border:1px solid var(--amber-200);">👑 Permanent Head</span>' : `
-              <select onchange="updateRole('${u._id}', this.value)" style="font-size:0.8rem;padding:3px 6px;border-radius:4px;border:1px solid var(--border);" ${isSelf ? 'title="Cannot modify own role"' : ''}>
+              <select data-user-id="${escapeHtml(u._id)}" class="admin-role-select" style="font-size:0.8rem;padding:3px 6px;border-radius:4px;border:1px solid var(--border);" ${isSelf ? 'title="Cannot modify own role"' : ''}>
                 <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Role: Employee</option>
                 <option value="head" ${u.role === 'head' ? 'selected' : ''}>Role: Head</option>
               </select>
-              <button onclick="toggleStatus('${u._id}', '${u.status === 'blocked' ? 'active' : 'blocked'}')" 
-                      class="btn btn-sm ${u.status === 'blocked' ? 'btn-green' : 'btn-outline'}" 
+              <button type="button" data-user-id="${escapeHtml(u._id)}" data-next-status="${u.status === 'blocked' ? 'active' : 'blocked'}"
+                      class="btn btn-sm admin-status-btn ${u.status === 'blocked' ? 'btn-green' : 'btn-outline'}"
                       style="margin-left:6px;font-size:0.78rem;padding:4px 8px;"
                       ${isSelf ? 'disabled title="Cannot block yourself"' : ''}>
                 ${u.status === 'blocked' ? 'Activate' : 'Block'}
@@ -373,10 +373,10 @@
 
             return `
           <tr>
-            <td style="white-space:nowrap;font-size:0.82rem;color:var(--text-500);">${dateStr}</td>
+            <td style="white-space:nowrap;font-size:0.82rem;color:var(--text-500);">${escapeHtml(dateStr)}</td>
             <td><span class="s-pill ${badgeClass}" style="font-size:0.75rem;">${escapeHtml(l.action)}</span></td>
             <td><strong>${escapeHtml(l.user_name)}</strong></td>
-            <td><span class="role-pill ${l.user_role === 'head' ? 'role-head' : 'role-employee'}">${l.user_role}</span></td>
+            <td><span class="role-pill ${l.user_role === 'head' ? 'role-head' : 'role-employee'}">${escapeHtml(l.user_role)}</span></td>
             <td><code>${escapeHtml(l.target_type)}: ${escapeHtml(l.target_id || '')}</code></td>
             <td style="font-size:0.8rem;color:var(--text-500);">${escapeHtml(l.ip_address || '–')}</td>
             <td style="font-size:0.8rem;color:var(--text-700);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(detailsStr)}">
@@ -409,6 +409,21 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      const usersBody = document.getElementById('usersTableBody');
+      if (usersBody) {
+        usersBody.addEventListener('change', (e) => {
+          const sel = e.target.closest('.admin-role-select');
+          if (sel && sel.dataset.userId) {
+            updateRole(sel.dataset.userId, sel.value);
+          }
+        });
+        usersBody.addEventListener('click', (e) => {
+          const btn = e.target.closest('.admin-status-btn');
+          if (btn && btn.dataset.userId && btn.dataset.nextStatus) {
+            toggleStatus(btn.dataset.userId, btn.dataset.nextStatus);
+          }
+        });
+      }
       loadUsers();
       fetch('/api/dashboard/stats')
         .then(r => r.json())

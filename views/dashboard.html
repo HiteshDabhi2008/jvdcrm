@@ -427,7 +427,7 @@ function getStatusBadge(s) {
   else if (clean === 'Release') cls = 's-release';
   else if (clean === 'Adopt') cls = 's-adopt';
   else if (clean === 'Death') cls = 's-death';
-  return `<span class="s-pill ${cls}">${clean || 'Unknown'}</span>`;
+  return `<span class="s-pill ${cls}">${escapeHtml(clean || 'Unknown')}</span>`;
 }
 
 function escapeHtml(str) {
@@ -544,7 +544,7 @@ function loadDashboardStats(queryString = '') {
                 <td>${escapeHtml(c.species)}</td>
                 <td>${getStatusBadge(c.status)}</td>
                 <td style="font-size:0.82rem;color:var(--text-500);white-space:nowrap;">
-                  ${c.post_time ? c.post_time.slice(0, 10) : '–'}
+                  ${c.post_time ? escapeHtml(c.post_time.slice(0, 10)) : '–'}
                 </td>
                 <td style="text-align:center;white-space:nowrap;">
                   <a href="/entry?reg_no=${encodeURIComponent(c.reg_no)}" class="act act-edit" title="Edit Case">✏️ Edit</a>

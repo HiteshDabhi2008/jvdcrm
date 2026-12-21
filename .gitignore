@@ -3,7 +3,17 @@ node_modules/
 
 # Environment Variables & Secrets
 .env
+.env.*
+*.env
 *.env.local
+!.env.example
+
+# Backups & Database Dumps
+*.bak
+*.sql
+*.dump
+*.pem
+*.key
 
 # Python artifacts
 __pycache__/

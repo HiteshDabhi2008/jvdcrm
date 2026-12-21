@@ -4,8 +4,8 @@ const router = express.Router();
 
 const { isAuthenticated, isGuest } = require('../middleware/auth');
 const { isHead } = require('../middleware/rbac');
-const { authLimiter } = require('../middleware/rateLimiter');
-const { registerUser, logoutUser } = require('../controllers/authController');
+const { authLimiter, writeLimiter } = require('../middleware/rateLimiter');
+const { registerUser, logoutUser, isGoogleOAuthConfigured } = require('../controllers/authController');
 const { createCase, updateCase, lookupCase } = require('../controllers/caseController');
 const Case = require('../models/Case');
 
@@ -36,8 +36,8 @@ router.post('/register', authLimiter, registerUser);
 
 // Google OAuth
 router.get('/auth/google', (req, res, next) => {
-    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
-        req.flash('error', 'ℹ️ Google OAuth 2.0 is not configured on this server. Please sign in with your staff username & password, or configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.');
+    if (!isGoogleOAuthConfigured()) {
+        req.flash('error', 'ℹ️ Google OAuth 2.0 is not configured on this server. Please sign in with your staff username & password.');
         return res.redirect('/login');
     }
     passport.authenticate('google', { 
@@ -47,7 +47,7 @@ router.get('/auth/google', (req, res, next) => {
 });
 
 router.get('/auth/google/callback', (req, res, next) => {
-    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    if (!isGoogleOAuthConfigured()) {
         return res.redirect('/login');
     }
     passport.authenticate('google', {
@@ -72,9 +72,9 @@ router.get('/profile', isAuthenticated, (req, res) => {
 router.get('/entry', isAuthenticated, (req, res) => {
     res.render('entry.html');
 });
-router.post('/entry/save', isAuthenticated, createCase);
-router.post('/entry/update', isAuthenticated, updateCase);
-router.get('/entry/lookup', isAuthenticated, lookupCase);
+router.post('/entry/save', isAuthenticated, writeLimiter, createCase);
+router.post('/entry/update', isAuthenticated, writeLimiter, updateCase);
+router.get('/entry/lookup', isAuthenticated, writeLimiter, lookupCase);
 
 // View Records (Accessible by all authenticated staff, export restricted to HEAD)
 router.get('/view', isAuthenticated, (req, res) => {

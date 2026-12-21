@@ -1,9 +1,9 @@
 function isAuthenticated(req, res, next) {
     if (req.isAuthenticated()) {
         // Enforce account status check
-        if (req.user && req.user.status === 'blocked') {
+        if (req.user && req.user.status !== 'active') {
             req.logout((err) => {
-                req.flash('error', '⛔ Your account has been suspended or blocked by an administrator.');
+                req.flash('error', '⛔ Your account is suspended or inactive. Contact an administrator.');
                 return res.redirect('/login');
             });
             return;

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
 const { recordAudit } = require('../services/auditService');
@@ -20,6 +21,10 @@ async function updateUserRoleApi(req, res) {
     try {
         const { userId } = req.params;
         const { role } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ success: false, error: 'Invalid user ID format' });
+        }
 
         if (!['employee', 'head'].includes(role)) {
             return res.status(400).json({ success: false, error: 'Invalid role specified' });
@@ -80,6 +85,10 @@ async function updateUserStatusApi(req, res) {
     try {
         const { userId } = req.params;
         const { status } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ success: false, error: 'Invalid user ID format' });
+        }
 
         if (!['active', 'blocked'].includes(status)) {
             return res.status(400).json({ success: false, error: 'Invalid status specified' });

@@ -853,7 +853,7 @@
       <div class="profile-panel" id="pwPanel">
         <h3>🔐 Change Password</h3>
         <div class="msg-box" id="pwMsg"></div>
-        {% if current_user.password %}
+        {% if current_user.has_password or current_user.password %}
         <div class="pf-group">
           <label class="pf-label" for="current_password">Current Password</label>
           <input class="pf-input" type="password" id="current_password" placeholder="Enter your current password"/>
@@ -862,7 +862,7 @@
         <div class="pf-grid">
           <div class="pf-group">
             <label class="pf-label" for="new_password">New Password</label>
-            <input class="pf-input" type="password" id="new_password" placeholder="Min. 6 characters" minlength="6"/>
+            <input class="pf-input" type="password" id="new_password" placeholder="Min. 8 chars (A-Z, a-z, 0-9)" minlength="8"/>
           </div>
           <div class="pf-group">
             <label class="pf-label" for="confirm_new_password">Confirm New Password</label>
@@ -1000,7 +1000,21 @@ function confirmLogoutNav(e) {
   return false;
 }
 
-/* ── Avatar Upload & Preview ── */
+/* ── Avatar Upload & Preview (XSS-Safe DOM Construction) ── */
+function isSafeImageSrc(url) {
+  if (!url) return false;
+  if (/["'<>\\`]/.test(url)) return false;
+  return /^https?:\/\/[^\s]+$/i.test(url) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url);
+}
+
+function renderAvatarFallback(display) {
+  display.textContent = '';
+  const span = document.createElement('span');
+  span.style.cssText = 'font-size:3rem;font-weight:800;color:#fff;';
+  span.textContent = "{{ (current_user.full_name or 'U')[0] | upper }}";
+  display.appendChild(span);
+}
+
 function previewAvatarUrl(url) {
   const display = document.getElementById('profileAvatarDisplay');
   const cleanUrl = (url || '').trim();
@@ -1008,10 +1022,16 @@ function previewAvatarUrl(url) {
   if (removeBtn) {
     removeBtn.classList.toggle('is-hidden', !cleanUrl);
   }
-  if (cleanUrl) {
-    display.innerHTML = `<img src="${cleanUrl}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.onerror=null; this.parentElement.innerHTML='<span style=\\'font-size:3rem;font-weight:800;color:#fff;\\'>{{ (current_user.full_name or 'U')[0] | upper }}</span>';"/>`;
+  if (cleanUrl && isSafeImageSrc(cleanUrl)) {
+    display.textContent = '';
+    const img = document.createElement('img');
+    img.src = cleanUrl;
+    img.alt = 'Avatar';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+    img.onerror = () => renderAvatarFallback(display);
+    display.appendChild(img);
   } else {
-    display.innerHTML = `<span style="font-size:3rem;font-weight:800;color:#fff;">{{ (current_user.full_name or 'U')[0] | upper }}</span>`;
+    renderAvatarFallback(display);
   }
 }
 
@@ -1110,7 +1130,8 @@ async function changePassword() {
   const currentPwEl = document.getElementById('current_password');
   const newPw  = document.getElementById('new_password').value;
   const confPw = document.getElementById('confirm_new_password').value;
-  if (newPw.length < 6) { showMsg('pwMsg', 'error', '⛔ Password must be at least 6 characters.'); return; }
+  const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+  if (!pwRegex.test(newPw)) { showMsg('pwMsg', 'error', '⛔ Password must be at least 8 characters with uppercase, lowercase, and a number.'); return; }
   if (newPw !== confPw) { showMsg('pwMsg', 'error', '⛔ New passwords do not match.');              return; }
   const data = { current_password: currentPwEl ? currentPwEl.value : '', new_password: newPw, confirm_new_password: confPw };
   try {

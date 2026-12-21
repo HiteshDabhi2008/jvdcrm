@@ -4,11 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "test": "node scripts/test_api_endpoints.js",
-    "test:models": "node scripts/test_models.js",
-    "test:templates": "node scripts/test_templates.js"
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",

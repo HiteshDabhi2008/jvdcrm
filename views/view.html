@@ -328,7 +328,7 @@
       else if (clean === 'Release') cls = 's-release';
       else if (clean === 'Adopt') cls = 's-adopt';
       else if (clean === 'Death') cls = 's-death';
-      return `<span class="s-pill ${cls}">${clean || 'Unknown'}</span>`;
+      return `<span class="s-pill ${cls}">${escapeHtml(clean || 'Unknown')}</span>`;
     }
 
     function handleSearchInput(e) {
@@ -441,10 +441,10 @@
         ${getStatusBadge(r.status)}
       </td>
       <td style="white-space:nowrap;font-size:.82rem;color:var(--text-500);">
-        ${r.post_time ? r.post_time.slice(0, 10) : '–'}
+        ${r.post_time ? escapeHtml(r.post_time.slice(0, 10)) : '–'}
       </td>
       <td style="text-align:center;white-space:nowrap;">
-        <button onclick="openCaseModal('${r.reg_no}')" class="act act-details" title="Inspect Case Details" style="margin-right:4px;">
+        <button type="button" data-reg-no="${escapeHtml(r.reg_no)}" class="act act-details btn-view-case" title="Inspect Case Details" style="margin-right:4px;">
           🔍 View
         </button>
         <a href="/entry?reg_no=${encodeURIComponent(r.reg_no)}" class="act act-edit" title="Edit Case Record" style="margin-right:4px;">
@@ -560,6 +560,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('casesBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-view-case');
+        if (btn && btn.dataset.regNo) {
+          openCaseModal(btn.dataset.regNo);
+        }
+      });
       fetchRecords(1);
     });
   </script>

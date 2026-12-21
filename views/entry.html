@@ -714,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const customInput = document.getElementById('f_custom_species');
       if (sel && sel.value === 'Other' && customInput && customInput.value.trim()) {
         const customVal = customInput.value.trim();
-        let customOpt = sel.querySelector(`option[value="${customVal}"]`);
+        let customOpt = Array.from(sel.options).find(o => o.value === customVal);
         if (!customOpt) {
           customOpt = document.createElement('option');
           customOpt.value = customOpt.text = customVal;

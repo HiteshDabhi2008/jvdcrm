@@ -8,7 +8,6 @@ const { getCurrentUserApi, updateProfile, changePassword } = require('../control
 const { 
     getCasesApi, 
     getCaseDetailsApi, 
-    updateStatusApi, 
     toggleArchiveApi 
 } = require('../controllers/caseController');
 const { getDashboardStatsApi } = require('../controllers/dashboardController');
@@ -23,14 +22,11 @@ const {
 // Apply general API rate limiting
 router.use(apiLimiter);
 
-// ── Health Check ──
+// ── Health Check (minimal info only) ──
 router.get('/health', (req, res) => {
     res.json({
         status: 'OK',
-        service: 'Jivdaya Vatsalya Dham CRM',
-        version: '1.0.0',
-        timestamp: new Date().toISOString(),
-        uptime: process.uptime()
+        timestamp: new Date().toISOString()
     });
 });
 
@@ -44,7 +40,6 @@ router.put('/profile/password', isAuthenticated, changePassword);
 // ── Cases Endpoints (Authenticated) ──
 router.get('/cases', isAuthenticated, getCasesApi);
 router.get('/cases/:reg_no', isAuthenticated, getCaseDetailsApi);
-router.put('/cases/:reg_no/status', isAuthenticated, updateStatusApi);
 router.put('/cases/:reg_no/archive', isAuthenticated, isHead, toggleArchiveApi);
 
 // ── Dashboard Metrics (Authenticated) ──

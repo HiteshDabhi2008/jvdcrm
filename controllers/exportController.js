@@ -1,15 +1,24 @@
 const Case = require('../models/Case');
+const { STATUS_OPTIONS } = require('../models/Case');
 const { generateExcelBuffer, streamPdfReport } = require('../services/exportService');
 const { recordAudit } = require('../services/auditService');
-const { sanitizeString } = require('../middleware/security');
+const { sanitizeString, cleanInput } = require('../middleware/security');
+
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 // Helper to construct filter object from request query
 function buildFilterFromQuery(query) {
     const filter = { is_archived: false };
-    const { q, contact_no, animal_type, species, status, from_date, to_date } = query;
+    const q = cleanInput(query.q, 80);
+    const contact_no = cleanInput(query.contact_no, 15);
+    const animal_type = cleanInput(query.animal_type, 20);
+    const species = cleanInput(query.species, 60);
+    const status = cleanInput(query.status, 30);
+    const from_date = cleanInput(query.from_date, 10);
+    const to_date = cleanInput(query.to_date, 10);
 
-    if (q && q.trim()) {
-        const kw = sanitizeString(q.trim());
+    if (q) {
+        const kw = sanitizeString(q);
         const kwRegex = new RegExp(kw, 'i');
         filter.$or = [
             { reg_no: kwRegex },
@@ -20,27 +29,29 @@ function buildFilterFromQuery(query) {
         ];
     }
 
-    if (contact_no && contact_no.trim()) {
-        filter.contact_no = new RegExp(sanitizeString(contact_no.trim()), 'i');
+    if (contact_no) {
+        const digitsOnly = contact_no.replace(/[^\d]/g, '');
+        if (digitsOnly.length >= 1 && digitsOnly.length <= 10) {
+            filter.contact_no = new RegExp(digitsOnly, 'i');
+        }
     }
-    if (animal_type && animal_type.trim()) {
-        filter.animal_type = animal_type.trim();
+    if (animal_type && ['Domestic', 'Wild'].includes(animal_type)) {
+        filter.animal_type = animal_type;
     }
-    if (species && species.trim()) {
-        filter.species = new RegExp(`^${sanitizeString(species.trim())}$`, 'i');
+    if (species) {
+        filter.species = new RegExp(`^${sanitizeString(species)}$`, 'i');
     }
-    if (status && status.trim()) {
-        const cleanSt = status.trim();
-        filter.status = (cleanSt === 'Run Away' || cleanSt === 'Runaway')
+    if (status && STATUS_OPTIONS.includes(status)) {
+        filter.status = (status === 'Run Away' || status === 'Runaway')
             ? { $in: ['Run Away', 'Runaway'] }
-            : cleanSt;
+            : status;
     }
 
-    if (from_date || to_date) {
+    if ((from_date && ISO_DATE_REGEX.test(from_date)) || (to_date && ISO_DATE_REGEX.test(to_date))) {
         filter.post_time = {};
-        if (from_date) filter.post_time.$gte = from_date.trim();
-        if (to_date) {
-            const nextDay = new Date(new Date(to_date.trim()).getTime() + 86400000).toISOString().slice(0, 10);
+        if (from_date && ISO_DATE_REGEX.test(from_date)) filter.post_time.$gte = from_date;
+        if (to_date && ISO_DATE_REGEX.test(to_date)) {
+            const nextDay = new Date(new Date(to_date).getTime() + 86400000).toISOString().slice(0, 10);
             filter.post_time.$lt = nextDay;
         }
     }
