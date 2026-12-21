@@ -36,10 +36,10 @@ const sessionSecret = isWeakSecret ? crypto.randomBytes(48).toString('hex') : ra
 mongoose.set('sanitizeFilter', true);
 mongoose.set('strictQuery', true);
 
-let mongoUri = (process.env.MONGODB_URI || '').trim();
+let mongoUri = (process.env.MONGODB_URI || process.env.MONGODB_URI_MONGODB_URI || '').trim().replace(/^["']|["']$/g, '');
 if (!mongoUri || mongoUri.includes('user:password@cluster.mongodb.net')) {
     if (isProduction) {
-        console.error('[JVD Security Error] Valid MONGODB_URI environment variable is required in production.');
+        console.error('[JVD Security Error] Valid MONGODB_URI (or MONGODB_URI_MONGODB_URI) environment variable is required in production.');
         process.exit(1);
     }
     console.log('⚠️ Placeholder or missing MongoDB URI detected. Falling back to local MongoDB.');
