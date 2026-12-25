@@ -1,11 +1,14 @@
 const rateLimit = require('express-rate-limit');
 
+const sharedValidation = { forwardedHeader: false };
+
 // Rate limiter for authentication routes (login / register) to prevent brute-force attacks
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 10, // Limit each IP to 10 auth attempts per 15 minutes
     standardHeaders: true,
     legacyHeaders: false,
+    validate: sharedValidation,
     message: 'Too many authentication attempts. Please try again after 15 minutes.'
 });
 
@@ -15,6 +18,7 @@ const apiLimiter = rateLimit({
     max: 200, // Limit each IP to 200 API requests per 15 minutes
     standardHeaders: true,
     legacyHeaders: false,
+    validate: sharedValidation,
     message: { success: false, error: 'Too many requests, please slow down.' }
 });
 
@@ -24,6 +28,7 @@ const writeLimiter = rateLimit({
     max: 120,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: sharedValidation,
     message: 'Too many submissions, please try again shortly.'
 });
 

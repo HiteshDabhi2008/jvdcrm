@@ -1,13 +1,15 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ quiet: true });
+require('dotenv').config({ path: path.join(__dirname, '.env.local'), override: false, quiet: true });
 const express = require('express');
 const mongoose = require('mongoose');
 const nunjucks = require('nunjucks');
 const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
 const passport = require('passport');
 const flash = require('connect-flash');
 const cookieParser = require('cookie-parser');
 const crypto = require('crypto');
-const path = require('path');
 
 const { securityHeaders, enforceSameOrigin, sanitizeRequestMiddleware } = require('./middleware/security');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -19,7 +21,8 @@ const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
 
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY === 'true') {
+const trustProxyEnv = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+if (trustProxyEnv === 'true' || trustProxyEnv === '1' || Boolean(process.env.VERCEL)) {
     app.set('trust proxy', 1);
 }
 
@@ -58,8 +61,99 @@ mongoose.connection.on('disconnected', () => {
     console.warn('[JVD] ⚠️ MongoDB Disconnected. Retrying...');
 });
 
-mongoose.connect(mongoUri, { dbName: 'jvd_crm', family: 4 })
-    .catch(err => console.error('[JVD] Initial MongoDB Connection Error:', err.message));
+const memoryFallbackStore = new session.MemoryStore();
+let mongoSessionStore = null;
+let cachedDbPromise = null;
+
+function getActiveSessionStore() {
+    if (!mongoSessionStore && mongoose.connection.readyState === 1) {
+        mongoSessionStore = MongoStore.create({
+            client: mongoose.connection.getClient(),
+            dbName: 'jvd_crm',
+            collectionName: 'sessions',
+            ttl: 24 * 60 * 60,
+            autoRemove: 'native'
+        });
+        mongoSessionStore.on('error', (err) => {
+            console.error('[JVD] Session store error:', err.message);
+        });
+    }
+    return mongoSessionStore || memoryFallbackStore;
+}
+
+/**
+ * Reuse a single Mongoose connection across serverless invocations while
+ * initializing the persistent MongoDB session store once connected.
+ */
+async function connectDB() {
+    if (mongoose.connection.readyState === 1) {
+        getActiveSessionStore();
+        return mongoose.connection;
+    }
+    if (!cachedDbPromise) {
+        cachedDbPromise = mongoose.connect(mongoUri, {
+            dbName: 'jvd_crm',
+            family: 4,
+            serverSelectionTimeoutMS: 5000
+        }).then((conn) => {
+            getActiveSessionStore();
+            return conn;
+        }).catch(err => {
+            cachedDbPromise = null;
+            console.error('[JVD] Initial MongoDB Connection Error:', err.message);
+            throw err;
+        });
+    }
+    return cachedDbPromise;
+}
+
+connectDB().catch(() => {});
+
+class ResilientSessionStore extends session.Store {
+    _store() {
+        return mongoose.connection.readyState === 1 ? getActiveSessionStore() : memoryFallbackStore;
+    }
+    get(sid, cb) {
+        const primary = this._store();
+        primary.get(sid, (err, sess) => {
+            if (err && primary !== memoryFallbackStore) {
+                return memoryFallbackStore.get(sid, cb);
+            }
+            cb(err, sess);
+        });
+    }
+    set(sid, sess, cb) {
+        const primary = this._store();
+        primary.set(sid, sess, (err) => {
+            if (err && primary !== memoryFallbackStore) {
+                return memoryFallbackStore.set(sid, sess, cb);
+            }
+            if (cb) cb(err);
+        });
+    }
+    destroy(sid, cb) {
+        const primary = this._store();
+        primary.destroy(sid, (err) => {
+            if (err && primary !== memoryFallbackStore) {
+                return memoryFallbackStore.destroy(sid, cb);
+            }
+            if (cb) cb(err);
+        });
+    }
+    touch(sid, sess, cb) {
+        const primary = this._store();
+        if (typeof primary.touch === 'function') {
+            primary.touch(sid, sess, (err) => {
+                if (err && primary !== memoryFallbackStore && typeof memoryFallbackStore.touch === 'function') {
+                    return memoryFallbackStore.touch(sid, sess, cb);
+                }
+                if (cb) cb(err);
+            });
+        } else if (cb) {
+            cb();
+        }
+    }
+}
 
 // ── 2. Security Headers, Origin Enforcement & Parsers ──
 app.use(securityHeaders);
@@ -69,17 +163,30 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use(sanitizeRequestMiddleware);
 
-// ── 3. Static Files (Only public assets in static/; never expose root or views/) ──
+// ── 3. Static Files (Serve public/ + static/ before DB/session middleware) ──
+app.use('/static', express.static(path.join(__dirname, 'public', 'static'), { dotfiles: 'deny', index: false }));
 app.use('/static', express.static(path.join(__dirname, 'static'), { dotfiles: 'deny', index: false }));
+app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'deny', index: false }));
 app.use(express.static(path.join(__dirname, 'static'), { dotfiles: 'deny', index: false }));
 app.get('/JVD_logo.jpeg', (req, res) => {
     res.sendFile(path.join(__dirname, 'static', 'JVD_logo.jpeg'));
+});
+
+// Ensure MongoDB connection is ready on cold serverless starts
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+    } catch (_) {
+        // Handled cleanly via mongoose.connection.readyState checks in controllers
+    }
+    next();
 });
 
 // ── 4. Session Configuration ──
 app.use(session({
     name: 'jvd.sid',
     secret: sessionSecret,
+    store: new ResilientSessionStore(),
     resave: false,
     saveUninitialized: false,
     cookie: {

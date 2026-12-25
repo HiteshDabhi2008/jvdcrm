@@ -57,14 +57,15 @@ function enforceSameOrigin(req, res, next) {
         return next();
     }
 
-    const host = req.get('host');
+    const host = (req.get('host') || '').trim();
+    const forwardedHost = (req.get('x-forwarded-host') || '').split(',')[0].trim();
     const origin = req.get('origin');
     const referer = req.get('referer');
 
     const checkUrlHost = (urlStr) => {
         try {
             const parsed = new URL(urlStr);
-            return parsed.host === host;
+            return parsed.host === host || (Boolean(forwardedHost) && parsed.host === forwardedHost);
         } catch {
             return false;
         }

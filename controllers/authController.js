@@ -70,7 +70,8 @@ function initPassport() {
         passport.use(new GoogleStrategy({
             clientID: process.env.GOOGLE_CLIENT_ID.trim(),
             clientSecret: process.env.GOOGLE_CLIENT_SECRET.trim(),
-            callbackURL: '/auth/google/callback'
+            callbackURL: '/auth/google/callback',
+            proxy: true
         }, async (accessToken, refreshToken, profile, done) => {
             try {
                 const email = (profile.emails && profile.emails[0] ? profile.emails[0].value : '').trim().toLowerCase();

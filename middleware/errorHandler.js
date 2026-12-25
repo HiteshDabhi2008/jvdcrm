@@ -46,15 +46,25 @@ function errorHandler(err, req, res, next) {
         });
     }
 
-    // Otherwise show flash message and redirect
-    if (req.flash) {
+    // Otherwise show flash message and redirect (avoid redirect loops if session/dashboard fails)
+    if (req.session && typeof req.flash === 'function') {
         req.flash('error', `⚠️ ${userMessage}`);
     }
 
-    // Redirect back to safe page or dashboard
     res.status(statusCode);
-    if (req.headers.referer && !req.headers.referer.includes('/error')) {
-        return res.redirect(req.headers.referer);
+    const referer = req.headers.referer;
+    if (referer && !referer.includes('/error')) {
+        try {
+            const refPath = new URL(referer).pathname;
+            if (refPath !== req.path) {
+                return res.redirect(referer);
+            }
+        } catch (_) {
+            // Ignore malformed referer
+        }
+    }
+    if (req.path === '/dashboard') {
+        return res.type('text/plain').send(`Error ${statusCode}: ${userMessage}`);
     }
     res.redirect('/dashboard');
 }
