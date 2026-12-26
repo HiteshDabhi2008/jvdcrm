@@ -1,0 +1,133 @@
+{% if firebase_config %}
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+  const firebaseConfig = {{ firebase_config | tojson }};
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const googleBtn = document.getElementById("googleBtn");
+  const errorBox = document.getElementById("googleAuthError");
+  const defaultBtnHtml = googleBtn ? googleBtn.innerHTML : "";
+
+  function showGoogleError(message) {
+    if (errorBox) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+    } else {
+      alert(message);
+    }
+  }
+
+  function clearGoogleError() {
+    if (errorBox) {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+  }
+
+  function resetGoogleButton() {
+    if (googleBtn) {
+      googleBtn.disabled = false;
+      googleBtn.innerHTML = defaultBtnHtml;
+    }
+  }
+
+  function formatFirebaseError(err) {
+    const code = err && err.code ? err.code : "";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return "ℹ️ Google sign-in was cancelled before completing login.";
+    }
+    if (code === "auth/unauthorized-domain") {
+      return `⛔ Domain "${window.location.hostname}" is not authorized in Firebase Console (Authentication → Settings → Authorized domains).`;
+    }
+    if (code === "auth/operation-not-allowed") {
+      return "⛔ Google Sign-In provider is disabled in Firebase Console (Authentication → Sign-in method → Enable Google).";
+    }
+    const msg = (err && err.message) || "Google sign-in failed. Please try again.";
+    return /^[⛔ℹ️⚠️]/u.test(msg) ? msg : `⛔ ${msg}`;
+  }
+
+  async function exchangeFirebaseUser(user) {
+    const idToken = await user.getIdToken(true);
+    const response = await fetch("/auth/firebase", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({ idToken })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+      await signOut(auth).catch(() => {});
+      throw new Error(data.error || "⛔ Unable to verify your Google sign-in with the server.");
+    }
+
+    window.location.assign(data.redirect || "/dashboard");
+  }
+
+  getRedirectResult(auth)
+    .then(async (result) => {
+      if (result && result.user) {
+        if (googleBtn) {
+          googleBtn.disabled = true;
+          googleBtn.innerHTML = '<span class="spinner-inline"></span> Completing Sign-In...';
+        }
+        await exchangeFirebaseUser(result.user);
+      }
+    })
+    .catch((err) => {
+      resetGoogleButton();
+      if (err && err.code !== "auth/null-user") {
+        showGoogleError(formatFirebaseError(err));
+      }
+    });
+
+  if (googleBtn) {
+    googleBtn.addEventListener("click", async () => {
+      clearGoogleError();
+      googleBtn.disabled = true;
+      googleBtn.innerHTML = '<span class="spinner-inline"></span> Connecting to Google...';
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        googleBtn.innerHTML = '<span class="spinner-inline"></span> Verifying Staff Account...';
+        await exchangeFirebaseUser(result.user);
+      } catch (err) {
+        if (err && err.code === "auth/popup-blocked") {
+          googleBtn.innerHTML = '<span class="spinner-inline"></span> Redirecting to Google...';
+          await signInWithRedirect(auth, provider).catch((redirErr) => {
+            resetGoogleButton();
+            showGoogleError(formatFirebaseError(redirErr));
+          });
+          return;
+        }
+        resetGoogleButton();
+        showGoogleError(formatFirebaseError(err));
+      }
+    });
+  }
+</script>
+{% else %}
+<script>
+  const googleBtn = document.getElementById("googleBtn");
+  if (googleBtn) {
+    googleBtn.addEventListener("click", function () {
+      this.innerHTML = '<span class="spinner-inline"></span> Connecting to Google...';
+    });
+  }
+</script>
+{% endif %}

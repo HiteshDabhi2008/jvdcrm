@@ -13,7 +13,7 @@ const crypto = require('crypto');
 
 const { securityHeaders, enforceSameOrigin, sanitizeRequestMiddleware } = require('./middleware/security');
 const { errorHandler } = require('./middleware/errorHandler');
-const { initPassport } = require('./controllers/authController');
+const { initPassport, getFirebaseClientConfig } = require('./controllers/authController');
 const webRoutes = require('./routes/webRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 
@@ -333,7 +333,8 @@ app.use((req, res, next) => {
     } else {
         res.locals.current_user = null;
     }
-    res.locals.allowed_domain = process.env.ALLOWED_DOMAIN || 'edufunfoundation.in';
+    res.locals.allowed_domain = (process.env.ALLOWED_DOMAIN || 'edufunfoundation.in').trim().replace(/^["']|["']$/g, '');
+    res.locals.firebase_config = getFirebaseClientConfig();
     
     res.locals.get_flashed_messages = function(options) {
         let messages = [];

@@ -28,8 +28,19 @@ const securityHeaders = helmet({
                 "https:",
                 "https://www.gstatic.com"
             ],
-            connectSrc: ["'self'"],
-            frameSrc: ["'self'", "https://accounts.google.com"],
+            connectSrc: [
+                "'self'",
+                "https://identitytoolkit.googleapis.com",
+                "https://securetoken.googleapis.com",
+                "https://www.googleapis.com",
+                "https://apis.google.com",
+                "https://*.firebaseapp.com"
+            ],
+            frameSrc: [
+                "'self'",
+                "https://accounts.google.com",
+                "https://*.firebaseapp.com"
+            ],
             frameAncestors: ["'none'"],
             baseUri: ["'self'"],
             formAction: ["'self'"],

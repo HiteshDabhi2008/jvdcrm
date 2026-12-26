@@ -108,11 +108,19 @@
       </div>
 
       <!-- Google Sign-In -->
+      {% if firebase_config %}
+      <button type="button" class="btn-google" id="googleBtn">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
+        Continue with Google
+      </button>
+      <div id="googleAuthError" class="flash flash-error" style="display:none;margin:10px 0 0;font-size:0.86rem;text-align:left;"></div>
+      {% else %}
       <a href="{{ url_for('google.login') if url_for is defined else '/auth/google' }}" class="btn-google"
         id="googleBtn">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
         Continue with Google
       </a>
+      {% endif %}
 
       <div class="or-divider">or sign in with credentials</div>
 
@@ -160,14 +168,9 @@
     <div class="sb-item">🕐 24/7 Emergency Helpline</div>
   </footer>
 
-  <script>
-    const googleBtn = document.getElementById('googleBtn');
-    if (googleBtn) {
-      googleBtn.addEventListener('click', function () {
-        this.innerHTML = '<span class="spinner-inline"></span> Connecting to Google...';
-      });
-    }
+  {% include "partials/firebase_google_auth.html" %}
 
+  <script>
     document.getElementById('loginForm').addEventListener('submit', () => {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;

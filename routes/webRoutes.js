@@ -5,7 +5,7 @@ const router = express.Router();
 const { isAuthenticated, isGuest } = require('../middleware/auth');
 const { isHead } = require('../middleware/rbac');
 const { authLimiter, writeLimiter } = require('../middleware/rateLimiter');
-const { registerUser, logoutUser, isGoogleOAuthConfigured } = require('../controllers/authController');
+const { registerUser, firebaseLoginUser, logoutUser, isGoogleOAuthConfigured } = require('../controllers/authController');
 const { createCase, updateCase, lookupCase } = require('../controllers/caseController');
 const Case = require('../models/Case');
 
@@ -34,10 +34,12 @@ router.post('/login', authLimiter, (req, res, next) => {
 router.get('/register', isGuest, (req, res) => res.render('register.html'));
 router.post('/register', authLimiter, registerUser);
 
-// Google OAuth
+// Firebase Google Auth token exchange & Google OAuth fallback
+router.post('/auth/firebase', authLimiter, firebaseLoginUser);
+
 router.get('/auth/google', (req, res, next) => {
     if (!isGoogleOAuthConfigured()) {
-        req.flash('error', 'ℹ️ Google OAuth 2.0 is not configured on this server. Please sign in with your staff username & password.');
+        req.flash('error', 'ℹ️ Please use the "Continue with Google" button on this page to sign in via Firebase.');
         return res.redirect('/login');
     }
     passport.authenticate('google', { 

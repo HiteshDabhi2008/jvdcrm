@@ -5,12 +5,110 @@ const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const { recordAudit } = require('../services/auditService');
+const { verifyFirebaseIdToken } = require('../services/firebaseAuthService');
 const { cleanInput, isSafeAvatarUrl } = require('../middleware/security');
 
-const ALLOWED_DOMAIN = (process.env.ALLOWED_DOMAIN || 'edufunfoundation.in').toLowerCase();
-const HEAD_ADMIN_EMAIL = (process.env.HEAD_ADMIN_EMAIL || 'info@edufunfoundation.in').toLowerCase();
+const ALLOWED_DOMAIN = (process.env.ALLOWED_DOMAIN || 'edufunfoundation.in').trim().replace(/^["']|["']$/g, '').toLowerCase();
+const HEAD_ADMIN_EMAIL = (process.env.HEAD_ADMIN_EMAIL || 'info@edufunfoundation.in').trim().replace(/^["']|["']$/g, '').toLowerCase();
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+function getFirebaseClientConfig() {
+    const apiKey = (process.env.FIREBASE_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+    const authDomain = (process.env.FIREBASE_AUTH_DOMAIN || '').trim().replace(/^["']|["']$/g, '');
+    const projectId = (process.env.FIREBASE_PROJECT_ID || '').trim().replace(/^["']|["']$/g, '');
+    const storageBucket = (process.env.FIREBASE_STORAGE_BUCKET || '').trim().replace(/^["']|["']$/g, '');
+    const messagingSenderId = (process.env.FIREBASE_MESSAGING_SENDER_ID || '').trim().replace(/^["']|["']$/g, '');
+    const appId = (process.env.FIREBASE_APP_ID || '').trim().replace(/^["']|["']$/g, '');
+
+    if (!apiKey || !authDomain || !projectId || !appId) {
+        return null;
+    }
+
+    return {
+        apiKey,
+        authDomain,
+        projectId,
+        ...(storageBucket ? { storageBucket } : {}),
+        ...(messagingSenderId ? { messagingSenderId } : {}),
+        appId
+    };
+}
+
+/**
+ * Shared user provisioning & session login helper for Google OAuth and Firebase Google Auth.
+ */
+async function findOrCreateGoogleStaffUser({ email, providerUid, displayName, rawAvatar, authMethod, auditReq }) {
+    if (!email || !email.endsWith('@' + ALLOWED_DOMAIN)) {
+        const err = new Error(`⛔ Access restricted. Only official @${ALLOWED_DOMAIN} email accounts are permitted.`);
+        err.statusCode = 403;
+        throw err;
+    }
+
+    let user = await User.findOne({ email });
+    if (!user && providerUid) {
+        user = await User.findOne({ googleId: providerUid });
+    }
+
+    if (user && user.status !== 'active') {
+        const err = new Error('⛔ Your Google account has been suspended or blocked by an administrator.');
+        err.statusCode = 403;
+        throw err;
+    }
+
+    const userCount = await User.countDocuments({});
+    const isHeadAdmin = (email === HEAD_ADMIN_EMAIL) || (email === 'info@edufunfoundation.in') || (userCount === 0);
+    const assignedRole = isHeadAdmin ? 'head' : (user ? user.role : 'employee');
+    const avatarUrl = isSafeAvatarUrl(rawAvatar) ? rawAvatar : '';
+    const safeName = cleanInput(displayName || email.split('@')[0], 100);
+
+    if (!user) {
+        user = new User({
+            full_name: safeName,
+            username: (email.split('@')[0].replace(/[^a-z0-9_]/g, '_') + '_' + Math.floor(1000 + Math.random() * 9000)).toLowerCase(),
+            email,
+            role: assignedRole,
+            status: 'active',
+            googleId: providerUid,
+            avatar: avatarUrl,
+            last_login: new Date()
+        });
+        await user.save();
+
+        await recordAudit({
+            req: auditReq ? { user, ip: auditReq.ip, headers: auditReq.headers, socket: auditReq.socket } : { user, headers: {}, socket: {} },
+            action: 'USER_REGISTRATION',
+            targetType: 'USER',
+            targetId: user.email,
+            details: { role: assignedRole, method: authMethod }
+        });
+    } else {
+        if (!user.googleId && providerUid) {
+            user.googleId = providerUid;
+        }
+        if (isHeadAdmin && user.role !== 'head') {
+            user.role = 'head';
+        }
+        if (safeName && !user.full_name) {
+            user.full_name = safeName;
+        }
+        if (avatarUrl && (!user.avatar || !user.avatar.startsWith('data:image/'))) {
+            user.avatar = avatarUrl;
+        }
+        user.last_login = new Date();
+        await user.save();
+
+        await recordAudit({
+            req: auditReq ? { user, ip: auditReq.ip, headers: auditReq.headers, socket: auditReq.socket } : { user, headers: {}, socket: {} },
+            action: 'LOGIN',
+            targetType: 'USER',
+            targetId: user.username,
+            details: { method: authMethod }
+        });
+    }
+
+    return user;
+}
 
 function isGoogleOAuthConfigured() {
     const cid = (process.env.GOOGLE_CLIENT_ID || '').trim();
@@ -75,56 +173,19 @@ function initPassport() {
         }, async (accessToken, refreshToken, profile, done) => {
             try {
                 const email = (profile.emails && profile.emails[0] ? profile.emails[0].value : '').trim().toLowerCase();
-
-                if (!email || !email.endsWith('@' + ALLOWED_DOMAIN)) {
-                    return done(null, false, { message: `⛔ Access restricted. Only official @${ALLOWED_DOMAIN} email accounts are permitted.` });
-                }
-
-                let user = await User.findOne({ email });
-                if (!user && profile.id) {
-                    user = await User.findOne({ googleId: profile.id });
-                }
-
-                if (user && user.status !== 'active') {
-                    return done(null, false, { message: '⛔ Your Google account has been suspended or blocked by an administrator.' });
-                }
-
-                const userCount = await User.countDocuments({});
-                const isHeadAdmin = (email === HEAD_ADMIN_EMAIL) || (email === 'info@edufunfoundation.in') || (userCount === 0);
-                const assignedRole = isHeadAdmin ? 'head' : (user ? user.role : 'employee');
                 const rawAvatar = profile.photos && profile.photos[0] ? profile.photos[0].value : '';
-                const avatarUrl = isSafeAvatarUrl(rawAvatar) ? rawAvatar : '';
-
-                if (!user) {
-                    user = new User({
-                        full_name: cleanInput(profile.displayName || email.split('@')[0], 100),
-                        username: (email.split('@')[0].replace(/[^a-z0-9_]/g, '_') + '_' + Math.floor(1000 + Math.random() * 9000)).toLowerCase(),
-                        email: email,
-                        role: assignedRole,
-                        status: 'active',
-                        googleId: profile.id,
-                        avatar: avatarUrl,
-                        last_login: new Date()
-                    });
-                    await user.save();
-
-                    await recordAudit({
-                        req: { user, headers: {}, socket: {} },
-                        action: 'USER_REGISTRATION',
-                        targetType: 'USER',
-                        targetId: user.email,
-                        details: { role: assignedRole, method: 'Google OAuth' }
-                    });
-                } else {
-                    user.googleId = profile.id;
-                    if (profile.displayName) user.full_name = cleanInput(profile.displayName, 100);
-                    if (avatarUrl) user.avatar = avatarUrl;
-                    user.last_login = new Date();
-                    await user.save();
-                }
-
+                const user = await findOrCreateGoogleStaffUser({
+                    email,
+                    providerUid: profile.id,
+                    displayName: profile.displayName,
+                    rawAvatar,
+                    authMethod: 'Google OAuth'
+                });
                 return done(null, user);
             } catch (err) {
+                if (err.statusCode === 403) {
+                    return done(null, false, { message: err.message });
+                }
                 return done(err);
             }
         }));
@@ -428,9 +489,75 @@ async function logoutUser(req, res) {
     });
 }
 
+// Firebase Google Sign-In Verification & Session Login Handler
+async function firebaseLoginUser(req, res, next) {
+    try {
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({
+                success: false,
+                error: '⚠️ Database connection unavailable. Please try again later.'
+            });
+        }
+
+        const fbConfig = getFirebaseClientConfig();
+        if (!fbConfig) {
+            return res.status(503).json({
+                success: false,
+                error: 'ℹ️ Firebase authentication is not configured on this server.'
+            });
+        }
+
+        const idToken = req.body && typeof req.body.idToken === 'string' ? req.body.idToken.trim() : '';
+        if (!idToken) {
+            return res.status(400).json({
+                success: false,
+                error: '⛔ Missing Firebase authentication token.'
+            });
+        }
+
+        let verified;
+        try {
+            verified = await verifyFirebaseIdToken(idToken, fbConfig.projectId);
+        } catch (verifyErr) {
+            return res.status(401).json({
+                success: false,
+                error: `⛔ ${verifyErr.message || 'Invalid or expired Google sign-in token.'}`
+            });
+        }
+
+        const user = await findOrCreateGoogleStaffUser({
+            email: verified.email,
+            providerUid: verified.uid,
+            displayName: verified.name,
+            rawAvatar: verified.picture,
+            authMethod: 'Firebase Google Auth',
+            auditReq: req
+        });
+
+        req.logIn(user, (loginErr) => {
+            if (loginErr) return next(loginErr);
+            req.flash('success', `✅ Signed in with Google as ${user.full_name}!`);
+            if (req.session && typeof req.session.save === 'function') {
+                return req.session.save((saveErr) => {
+                    if (saveErr) return next(saveErr);
+                    res.json({ success: true, redirect: '/dashboard' });
+                });
+            }
+            res.json({ success: true, redirect: '/dashboard' });
+        });
+    } catch (err) {
+        if (err && err.statusCode === 403) {
+            return res.status(403).json({ success: false, error: err.message });
+        }
+        next(err);
+    }
+}
+
 module.exports = {
     initPassport,
     isGoogleOAuthConfigured,
+    getFirebaseClientConfig,
+    firebaseLoginUser,
     registerUser,
     updateProfile,
     changePassword,
