@@ -142,8 +142,6 @@ Open your browser and visit:
 | **Head Administrator** (`head`) | Full access: case intake, clinical triage, user approval/blocking, role assignment, audit logs, and Excel data exports. |
 | **Care Employee** (`employee`) | Standard access: case intake, triage updates, medical record lookup, and personal profile management. |
 
-> **Note:** The very first registered staff member automatically receives **Head Administrator** privileges.
-
 ---
 
 ## 📞 Hospital & Helpline Contact

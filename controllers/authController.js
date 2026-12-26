@@ -267,7 +267,7 @@ async function registerUser(req, res, next) {
             return res.redirect('/register');
         }
 
-        // info@edufunfoundation.in is the permanent Head of all staff
+        // Ensure configured primary administrator retains head role
         const userCount = await User.countDocuments({});
         const isHeadAdmin = (cleanEmail === HEAD_ADMIN_EMAIL) || (cleanEmail === 'info@edufunfoundation.in') || (userCount === 0);
         const assignedRole = isHeadAdmin ? 'head' : 'employee';
@@ -298,7 +298,7 @@ async function registerUser(req, res, next) {
         // Auto-login after registration
         req.logIn(newUser, (loginErr) => {
             if (loginErr) return next(loginErr);
-            req.flash('success', `✅ Registration successful! Welcome, ${newUser.full_name}. ${assignedRole === 'head' ? 'You have been assigned Head Administrator privileges.' : ''}`);
+            req.flash('success', `✅ Registration successful! Welcome, ${newUser.full_name}.`);
             res.redirect('/dashboard');
         });
     } catch (err) {

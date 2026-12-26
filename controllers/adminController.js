@@ -35,11 +35,11 @@ async function updateUserRoleApi(req, res) {
             return res.status(404).json({ success: false, error: 'User not found' });
         }
 
-        // info@edufunfoundation.in is the permanent Head Administrator for all staff
+        // Protect primary head administrator from demotion
         if (targetUser.email === 'info@edufunfoundation.in' && role !== 'head') {
             return res.status(400).json({ 
                 success: false, 
-                error: 'Cannot demote info@edufunfoundation.in: This account is designated as the Head Administrator for all staff.' 
+                error: 'Cannot modify the primary administrator role.' 
             });
         }
 
@@ -99,11 +99,11 @@ async function updateUserStatusApi(req, res) {
             return res.status(404).json({ success: false, error: 'User not found' });
         }
 
-        // info@edufunfoundation.in cannot be blocked
+        // Protect primary head administrator from suspension
         if (targetUser.email === 'info@edufunfoundation.in' && status === 'blocked') {
             return res.status(400).json({ 
                 success: false, 
-                error: 'Cannot block info@edufunfoundation.in: The Head Administrator account cannot be suspended.' 
+                error: 'Cannot suspend the primary administrator account.' 
             });
         }
 

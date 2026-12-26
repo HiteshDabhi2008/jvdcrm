@@ -264,7 +264,7 @@
             <td>${statusPill}</td>
             <td style="font-size:0.82rem;color:var(--text-500);">${authType}</td>
             <td style="text-align:center;white-space:nowrap;">
-              ${isInfoHead ? '<span style="font-size:0.82rem;font-weight:700;color:var(--amber-700);background:var(--amber-50);padding:4px 8px;border-radius:4px;border:1px solid var(--amber-200);">👑 Permanent Head</span>' : `
+              ${isInfoHead ? '<span style="font-size:0.82rem;font-weight:700;color:var(--amber-700);background:var(--amber-50);padding:4px 8px;border-radius:4px;border:1px solid var(--amber-200);">🔒 Protected</span>' : `
               <select data-user-id="${escapeHtml(u._id)}" class="admin-role-select" style="font-size:0.8rem;padding:3px 6px;border-radius:4px;border:1px solid var(--border);" ${isSelf ? 'title="Cannot modify own role"' : ''}>
                 <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Role: Employee</option>
                 <option value="head" ${u.role === 'head' ? 'selected' : ''}>Role: Head</option>
