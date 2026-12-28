@@ -31,7 +31,7 @@
       onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
 
     <div class="nav-links" id="navLinks">
-      <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link active">Home</a>
+      <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link active" aria-current="page">Home</a>
       <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link">Dashboard</a>
       {% if current_user %}
       <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
@@ -50,10 +50,9 @@
         onclick="return confirmLogoutNav(event)">🚪 Logout</a>
       {% else %}
       <div class="nav-auth">
-        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-outline btn-sm">🔑 Staff
-          Login</a>
-        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="btn btn-primary btn-sm">📝
-          Register</a>
+        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="nav-link">Register</a>
+        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-primary btn-sm">🔑 Staff
+          Sign In</a>
       </div>
       {% endif %}
     </div>
@@ -74,40 +73,35 @@
   <section class="hero">
     <div class="hero-bg"></div>
     <div class="hero-content">
-      <span class="hero-badge">🐾 Edufun Foundation Trust • Veterinary Hospital</span>
+      <span class="hero-badge"><span aria-hidden="true">🐾</span> Edufun Foundation Trust • Veterinary Hospital</span>
       <h1 class="hero-title">Jivdaya Vatsalya Dham</h1>
-      <p class="hero-sub">
+      <p class="hero-sub{{ ' hero-sub-compact' if not current_user else '' }}">
         Hospital &amp; Shelter House for Injured and Sick Animals and Birds.<br />
         Nurturing vulnerable lives with compassionate veterinary treatment, rehabilitation, and care.
       </p>
+      {% if current_user %}
       <div style="display:flex;gap:14px;flex-wrap:wrap;">
-        {% if current_user %}
         <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}"
           class="btn btn-primary btn-lg">📊 Go to Dashboard</a>
         <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="btn btn-outline btn-lg">📋 New
           Case Entry</a>
-        {% else %}
-        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-primary btn-lg">🔑 Staff
-          Sign In</a>
-        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="btn btn-outline btn-lg">📝
-          Staff Register</a>
-        {% endif %}
       </div>
+      {% endif %}
     </div>
-    <div class="hero-visual">
-      <div class="hero-stat">
-        <div class="icon">🐶</div>
-        <div class="label">Domestic Animals</div>
-      </div>
-      <div class="hero-stat">
-        <div class="icon">🦌</div>
-        <div class="label">Wild Wildlife</div>
-      </div>
-      <div class="hero-stat">
-        <div class="icon">🕊️</div>
-        <div class="label">Rescued Birds</div>
-      </div>
-    </div>
+    <ul class="hero-visual" aria-label="Animal categories treated">
+      <li class="hero-stat">
+        <span class="icon" aria-hidden="true">🐶</span>
+        <span class="label">Domestic Animals</span>
+      </li>
+      <li class="hero-stat">
+        <span class="icon" aria-hidden="true">🦌</span>
+        <span class="label">Wild Wildlife</span>
+      </li>
+      <li class="hero-stat">
+        <span class="icon" aria-hidden="true">🕊️</span>
+        <span class="label">Rescued Birds</span>
+      </li>
+    </ul>
   </section>
 
   <!-- ════ WHAT WE DO ════ -->
@@ -115,23 +109,23 @@
     <h2 class="section-title">Comprehensive Animal Care CRM</h2>
     <div class="about-grid">
       <div class="about-card">
-        <span class="icon">📞</span>
+        <span class="icon" aria-hidden="true">📞</span>
         <h3>24/7 Emergency Rescue</h3>
         <p>Receive, log, and triage emergency calls 24/7 for injured or sick domestic and wild animals.</p>
       </div>
       <div class="about-card">
-        <span class="icon">📋</span>
+        <span class="icon" aria-hidden="true">📋</span>
         <h3>Structured Case Entry</h3>
         <p>Log complete caller info, GPS/address, animal species, incident causes, and immediate treatment.</p>
       </div>
       <div class="about-card">
-        <span class="icon">💉</span>
+        <span class="icon" aria-hidden="true">💉</span>
         <h3>Veterinary Treatment</h3>
         <p>Track site treatments, surgical admissions to JVD shelter hospital, recovery observations, and doctor signs.
         </p>
       </div>
       <div class="about-card">
-        <span class="icon">📊</span>
+        <span class="icon" aria-hidden="true">📊</span>
         <h3>Records &amp; Audit Reports</h3>
         <p>Real-time search, historical filtering, exportable Excel sheets, and official medical case sheets.</p>
       </div>
@@ -139,30 +133,32 @@
   </section>
 
   <!-- ════ LOCATION & HELPLINE ════ -->
-  <section
-    style="background:var(--green-900);padding:44px 24px;text-align:center;border-top:1px solid rgba(255,255,255,.1);">
-    <div style="max-width:900px;margin:0 auto;color:rgba(255,255,255,.9);line-height:1.9;font-size:.95rem;">
-      <p style="margin-bottom:8px;">
-        <strong style="color:var(--amber-400);">📍 Hospital Location:</strong>
-        NH-168, Dhanera Khimat Highway, At: Samarvada Village, Ta: Dhanera &nbsp;|&nbsp;
-        <strong style="color:var(--amber-400);">📞 Helpline:</strong> 97272-97187
-      </p>
-      <p>
-        <strong style="color:var(--amber-400);">🏢 Head Office:</strong>
-        38, Navgrah Society, Behind Madhusudan Plaza, Dhanera, Dist: Banaskantha, Gujarat. Pin: 385310
-      </p>
+  <section class="site-info-section" aria-label="Hospital location and helpline">
+    <div class="site-info-grid">
+      <div class="site-info-col">
+        <h3><span aria-hidden="true">📍</span> Hospital Location</h3>
+        <p>NH-168, Dhanera Khimat Highway, At: Samarvada Village, Ta: Dhanera</p>
+      </div>
+      <div class="site-info-col">
+        <h3><span aria-hidden="true">🏢</span> Head Office</h3>
+        <p>38, Navgrah Society, Behind Madhusudan Plaza, Dhanera, Dist: Banaskantha, Gujarat – 385310</p>
+      </div>
+      <div class="site-info-col">
+        <h3><span aria-hidden="true">📞</span> 24/7 Helpline</h3>
+        <p><a href="tel:+919727297187" class="site-info-link">97272-97187</a></p>
+      </div>
     </div>
   </section>
 
   <!-- ════ STATUS BAR (Unified across all pages) ════ -->
   <footer class="status-bar">
-    <div class="sb-item">📧 info@edufunfoundation.in</div>
-    <div class="sb-div">|</div>
-    <div class="sb-item">📞 97272-97187</div>
-    <div class="sb-div">|</div>
-    <div class="sb-item" herf="https://edufunfoundation.in/">🌐 edufunfoundation.in</div>
-    <div class="sb-div">|</div>
-    <div class="sb-item">🕐 24/7 Emergency Helpline</div>
+    <div class="sb-item"><span aria-hidden="true">📧</span> info@edufunfoundation.in</div>
+    <div class="sb-div" aria-hidden="true">|</div>
+    <div class="sb-item"><span aria-hidden="true">📞</span> 97272-97187</div>
+    <div class="sb-div" aria-hidden="true">|</div>
+    <a class="sb-item sb-link" href="https://edufunfoundation.in/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🌐</span> edufunfoundation.in</a>
+    <div class="sb-div" aria-hidden="true">|</div>
+    <div class="sb-item"><span aria-hidden="true">🕐</span> 24/7 Emergency Helpline</div>
   </footer>
 
   <!-- ════ LOGOUT CONFIRM DIALOG ════ -->
@@ -170,17 +166,17 @@
     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;">
     <div
       style="background:#fff;border-radius:20px;padding:40px 36px;max-width:400px;width:90%;text-align:center;box-shadow:0 32px 64px rgba(0,0,0,0.3);">
-      <div style="font-size:3rem;margin-bottom:12px;">🚪</div>
-      <h2 style="font-size:1.3rem;font-weight:800;color:#0a1f16;margin-bottom:8px;">Sign Out?</h2>
-      <p style="font-size:0.9rem;color:#64748b;margin-bottom:28px;line-height:1.5;">You will be signed out of your JVD
+      <div style="font-size:var(--text-3xl);margin-bottom:12px;" aria-hidden="true">🚪</div>
+      <h2 style="font-size:var(--text-xl);font-weight:800;color:#0a1f16;margin-bottom:8px;">Sign Out?</h2>
+      <p style="font-size:var(--text-sm);color:#64748b;margin-bottom:28px;line-height:1.5;">You will be signed out of your JVD
         CRM session.<br />Any unsaved changes will be lost.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <button onclick="closeLogoutDialog()"
-          style="padding:12px 24px;background:#fff;color:#334155;border:1.5px solid #e2e8f0;border-radius:12px;font-weight:700;font-size:0.92rem;cursor:pointer;font-family:inherit;">
+          style="padding:12px 24px;background:#fff;color:#334155;border:1.5px solid #e2e8f0;border-radius:12px;font-weight:700;font-size:var(--text-sm);cursor:pointer;font-family:inherit;">
           Stay Signed In
         </button>
         <a href="{{ url_for('logout') if url_for is defined else '/logout' }}"
-          style="padding:12px 24px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.92rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(220,38,38,0.4);">
+          style="padding:12px 24px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;border-radius:12px;font-weight:700;font-size:var(--text-sm);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(220,38,38,0.4);">
           Yes, Sign Out
         </a>
       </div>

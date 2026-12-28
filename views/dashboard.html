@@ -27,7 +27,7 @@
 
   <div class="nav-links" id="navLinks">
     <a href="{{ url_for('home') if url_for is defined else 'index.html' }}" class="nav-link">Home</a>
-    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link active">Dashboard</a>
+    <a href="{{ url_for('dashboard') if url_for is defined else 'dashboard.html' }}" class="nav-link active" aria-current="page">Dashboard</a>
     {% if current_user %}
       <a href="{{ url_for('entry') if url_for is defined else 'entry.html' }}" class="nav-link">Case Entry</a>
       <a href="{{ url_for('view_records') if url_for is defined else 'view.html' }}" class="nav-link">View Records</a>
@@ -45,8 +45,8 @@
          onclick="return confirmLogoutNav(event)">🚪 Logout</a>
     {% else %}
       <div class="nav-auth">
-        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-outline btn-sm">🔑 Staff Login</a>
-        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="btn btn-primary btn-sm">📝 Register</a>
+        <a href="{{ url_for('register') if url_for is defined else 'register.html' }}" class="nav-link">Register</a>
+        <a href="{{ url_for('login') if url_for is defined else 'login.html' }}" class="btn btn-primary btn-sm">🔑 Staff Sign In</a>
       </div>
     {% endif %}
   </div>
